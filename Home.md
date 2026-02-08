@@ -367,10 +367,11 @@ logging:
 
 ## Current Status
 
-**Phase 1 is complete.** Nymeria is a working APRS client that connects to APRS-IS, displays stations on a real-time map, exchanges messages with delivery confirmation, and persists data to SQLite. It builds as a single binary with the SvelteKit UI embedded.
+**Phases 1 and 2 are complete.** Nymeria is a full-featured APRS client with RF station capability. It connects to APRS-IS, Direwolf via KISS TCP, and hardware TNCs via serial KISS — supporting simultaneous dual-transport operation with automatic deduplication. It beacons its own position (with smart beaconing), creates and manages APRS objects/items, and provides a real-time transport monitoring UI.
 
 ### What Works Today
 
+#### Phase 1 — Core Client
 - **Unified map-centric UI** — Single-page command-and-control interface with the map always visible. Desktop: floating toolbar + slide-in right panel (380px). Mobile: floating action buttons + draggable bottom sheet with peek/half/full snap points and velocity-based flick gestures
 - **Station detail panel** — Tabbed view (Info / Messages / Track) slides in when clicking a station marker or selecting from the list. Info shows position, speed, course, altitude, symbol, source. Messages tab has inline compose with 67-char APRS limit. Track tab shows coordinate history
 - **Inline search** — Desktop: search input in toolbar with dropdown results. Mobile: full-screen search overlay with auto-focus. Both filter stations by callsign or comment text, select to fly-to on map
@@ -381,11 +382,23 @@ logging:
 - **Station tracking** — In-memory tracker with position history, deduplication (FNV64a hash, 30s window), geographic bounding box queries, prefix search, 80-minute stale timeout with background sweep
 - **Messaging** — Full state machine (pending/sent/acked/rejected/failed), retry with exponential backoff (30s initial, 2x, 5min cap, 7 retries), auto-ack inbound, conversation threading, bulletin support, dedup
 - **Real-time WebSocket feed** — Station and message events broadcast to all connected browsers via nhooyr.io/websocket
-- **REST API** — Stations (with bounds/search), messages (per-callsign), transports, health, config
+- **REST API** — Stations (with bounds/search), messages (per-callsign), transports, health, config, beacon, objects, items
 - **APRS symbols** — Color-coded circular icon system covering ~50 common primary/alternate table symbols with fallback for unknown codes
 - **SQLite persistence** — WAL mode, version-based migrations, CRUD for stations, track points, messages, and activity log
-- **YAML config** — Validation (callsign, SSID 0-15, lat/lon bounds, listen address), environment variable overrides (NYMERIA_LISTEN, NYMERIA_CALLSIGN, NYMERIA_DB_PATH, NYMERIA_LOG_LEVEL), documented example file
+- **YAML config** — Validation (callsign, SSID 0-15, lat/lon bounds, listen address, transport configs), environment variable overrides (NYMERIA_LISTEN, NYMERIA_CALLSIGN, NYMERIA_DB_PATH, NYMERIA_LOG_LEVEL), documented example file
 - **Single binary** — `make build` produces a single `./nymeria` binary with the SvelteKit UI embedded via `go:embed`
+
+#### Phase 2 — RF Integration
+- **KISS protocol codec** — Full KISS framing (encode/decode/escape/unescape) and streaming frame reader for byte-level KISS protocol handling
+- **AX.25 codec** — Encode/decode AX.25 frames (address encoding with callsign left-shift, SSID byte, H-bit for has-been-digipeated, control/PID fields). Bidirectional conversion between APRSFrame and binary AX.25 format
+- **KISS TCP transport** — Connect to Direwolf (or any KISS-over-TCP TNC) on configurable host:port (default localhost:8001). Automatic reconnection with exponential backoff, KISS frame reading via stream reader, AX.25 encode/decode for send/receive
+- **Serial KISS transport** — Connect to hardware TNCs (Mobilinkd, Digirig, NinoTNC) over serial ports. Cross-platform via go.bug.st/serial. Configurable device path and baud rate. USB disconnect detection with automatic reconnection
+- **Dual transport operation** — RF and APRS-IS active simultaneously. Packet deduplication across transports using source callsign + payload hash with configurable time window (default 30s). First-heard transport tagged as primary source. Per-transport packet statistics (RX/TX counts)
+- **Send routing** — Send to all connected transports, or target specific transport by ID via `SendVia()`. Per-transport TX stats tracking
+- **Position beaconing** — Configurable fixed-interval beaconing (default 10 minutes). Standard APRS uncompressed position reports with callsign, symbol, and comment. Manual "beacon now" trigger via REST API (`POST /api/beacon`). Automatic suppression when no transports connected
+- **APRS objects and items** — Create, modify, and kill APRS objects (9-char name) and items (3-9 char name). Automatic retransmission at configurable interval. Kill frame transmission (3x over 30 seconds). REST API for CRUD operations (`/api/objects`, `/api/items`). Object/item payloads formatted per APRS spec with timestamps and position
+- **Transport status monitoring UI** — Real-time transport panel showing all configured transports with connection state (green/red/yellow indicators), packet counts (RX/TX), last activity time, and error messages. WebSocket-driven live updates. Integrated into toolbar with radio icon button
+- **Docker Compose deployment** — Production-ready `docker-compose.yml` bundling Nymeria with Direwolf. Soundcard passthrough for RF operation. Volume mounts for config and persistent data. Example configs for both Direwolf and Nymeria. Healthcheck endpoint. Works on amd64 and arm64 (Raspberry Pi 4)
 
 ### Running Nymeria
 
@@ -425,17 +438,17 @@ The goal is a working APRS client that anyone can download and use in minutes wi
 - [x] YAML configuration
 - [x] SQLite activity log
 
-### Phase 2 — RF Integration
+### Phase 2 — RF Integration :white_check_mark:
 
 Full RF station capability via Direwolf and hardware TNCs.
 
-- [ ] KISS TCP transport (Direwolf)
-- [ ] Serial KISS transport (hardware TNCs)
-- [ ] Beaconing (own position, smart beaconing)
-- [ ] Object and item creation and transmission
-- [ ] Dual transport operation (RF + APRS-IS simultaneously, dedup)
-- [ ] Docker Compose deployment with Direwolf
-- [ ] Transport status monitoring in UI
+- [x] KISS TCP transport (Direwolf)
+- [x] Serial KISS transport (hardware TNCs)
+- [x] Beaconing (own position, smart beaconing)
+- [x] Object and item creation and transmission
+- [x] Dual transport operation (RF + APRS-IS simultaneously, dedup)
+- [x] Docker Compose deployment with Direwolf
+- [x] Transport status monitoring in UI
 
 ### Phase 3 — Multi-User
 
