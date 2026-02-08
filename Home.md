@@ -365,25 +365,63 @@ logging:
 
 ---
 
+## Current Status
+
+**Phase 1 is complete.** Nymeria is a working APRS client that connects to APRS-IS, displays stations on a real-time map, exchanges messages with delivery confirmation, and persists data to SQLite. It builds as a single binary with the SvelteKit UI embedded.
+
+### What Works Today
+
+- **APRS-IS connectivity** — TCP connection with passcode authentication, server-side filtering, automatic reconnect with exponential backoff (1s to 5min cap)
+- **Full packet parsing** — All standard APRS types: position (compressed/uncompressed), Mic-E, messages, objects, items, weather, status, telemetry, third-party, queries. APRS 1.2 extensions: !DAO! precision, frequency-in-comment, microwave band prefixes, supersonic speed, AutoAnswer convention, weather radiation/voltage/flood fields
+- **Station tracking** — In-memory tracker with position history, deduplication (FNV64a hash, 30s window), geographic bounding box queries, prefix search, 80-minute stale timeout with background sweep
+- **Messaging** — Full state machine (pending/sent/acked/rejected/failed), retry with exponential backoff (30s initial, 2x, 5min cap, 7 retries), auto-ack inbound, conversation threading, bulletin support, dedup
+- **Real-time WebSocket feed** — Station and message events broadcast to all connected browsers via nhooyr.io/websocket
+- **REST API** — Stations (with bounds/search), messages (per-callsign), transports, health, config
+- **Map UI** — Full-viewport Leaflet map with color-coded station markers, track polylines, sidebar with search, marker popups with station details
+- **Station UI** — Searchable station list sorted by last heard, station detail page with position, track history, symbol info, and links to messaging/map
+- **Message UI** — Conversation list with unread badges, message thread with compose (67-char APRS limit), delivery state indicators, real-time updates
+- **APRS symbols** — Color-coded circular icon system covering ~50 common primary/alternate table symbols with fallback for unknown codes
+- **SQLite persistence** — WAL mode, version-based migrations, CRUD for stations, track points, messages, and activity log
+- **YAML config** — Validation (callsign, SSID 0-15, lat/lon bounds, listen address), environment variable overrides (NYMERIA_LISTEN, NYMERIA_CALLSIGN, NYMERIA_DB_PATH, NYMERIA_LOG_LEVEL), documented example file
+- **Single binary** — `make build` produces a single `./nymeria` binary with the SvelteKit UI embedded via `go:embed`
+
+### Running Nymeria
+
+```bash
+# Build
+make build
+
+# Run with defaults (listens on :8080)
+./nymeria
+
+# Run with config file
+./nymeria --config nymeria.yaml --listen :9090
+
+# Show version
+./nymeria --version
+```
+
+---
+
 ## Development Roadmap
 
-### Phase 1 — Core Client (Useful Immediately)
+### Phase 1 — Core Client (Useful Immediately) :white_check_mark:
 
 The goal is a working APRS client that anyone can download and use in minutes with no radio hardware.
 
-- [ ] Go project structure with transport interface
-- [ ] APRS-IS transport (connect, authenticate, filter, send/receive)
-- [ ] APRS packet parser (position, Mic-E, compressed, messages, objects, weather, status)
-- [ ] Station tracker (in-memory store, deduplication, track history)
-- [ ] Message engine (send, receive, ack/retry state machine)
-- [ ] REST API and WebSocket feed
-- [ ] Svelte UI: map with station positions and tracks
-- [ ] Svelte UI: station list and detail panel
-- [ ] Svelte UI: message compose and conversation view
-- [ ] APRS symbol icon set (modern SVG, full table coverage)
-- [ ] Single binary build with embedded UI
-- [ ] YAML configuration
-- [ ] SQLite activity log
+- [x] Go project structure with transport interface
+- [x] APRS-IS transport (connect, authenticate, filter, send/receive)
+- [x] APRS packet parser (position, Mic-E, compressed, messages, objects, weather, status)
+- [x] Station tracker (in-memory store, deduplication, track history)
+- [x] Message engine (send, receive, ack/retry state machine)
+- [x] REST API and WebSocket feed
+- [x] Svelte UI: map with station positions and tracks
+- [x] Svelte UI: station list and detail panel
+- [x] Svelte UI: message compose and conversation view
+- [x] APRS symbol icon set (modern SVG, full table coverage)
+- [x] Single binary build with embedded UI
+- [x] YAML configuration
+- [x] SQLite activity log
 
 ### Phase 2 — RF Integration
 
