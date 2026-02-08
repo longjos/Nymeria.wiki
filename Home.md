@@ -367,7 +367,7 @@ logging:
 
 ## Current Status
 
-**Phases 1 and 2 are complete.** Nymeria is a full-featured APRS client with RF station capability. It connects to APRS-IS, Direwolf via KISS TCP, and hardware TNCs via serial KISS — supporting simultaneous dual-transport operation with automatic deduplication. It beacons its own position (with smart beaconing), creates and manages APRS objects/items, and provides a real-time transport monitoring UI.
+**Phases 1, 2, and 3 are complete.** Nymeria is a full-featured, multi-user APRS client with RF station capability. It connects to APRS-IS, Direwolf via KISS TCP, and hardware TNCs via serial KISS — supporting simultaneous dual-transport operation with automatic deduplication. Multiple operators can share a single station with role-based access control, message claiming for dispatch coordination, local annotations for shared situational awareness, and a complete activity log.
 
 ### What Works Today
 
@@ -399,6 +399,15 @@ logging:
 - **APRS objects and items** — Create, modify, and kill APRS objects (9-char name) and items (3-9 char name). Automatic retransmission at configurable interval. Kill frame transmission (3x over 30 seconds). REST API for CRUD operations (`/api/objects`, `/api/items`). Object/item payloads formatted per APRS spec with timestamps and position
 - **Transport status monitoring UI** — Real-time transport panel showing all configured transports with connection state (green/red/yellow indicators), packet counts (RX/TX), last activity time, and error messages. WebSocket-driven live updates. Integrated into toolbar with radio icon button
 - **Docker Compose deployment** — Production-ready `docker-compose.yml` bundling Nymeria with Direwolf. Soundcard passthrough for RF operation. Volume mounts for config and persistent data. Example configs for both Direwolf and Nymeria. Healthcheck endpoint. Works on amd64 and arm64 (Raspberry Pi 4)
+
+#### Phase 3 — Multi-User
+- **Lightweight session management** — Display name + optional single PIN for authentication. No accounts or passwords. PIN configured → correct PIN gets Operator role, no/wrong PIN gets Observer. No PIN configured → everyone is Operator (zero friction for single-user deployments). In-memory sessions with crypto/rand tokens, 30-minute inactivity timeout with background sweep
+- **4-tier role system** — Observer (read-only map/stations/messages), Plotter (+ annotation create/edit/delete), Operator (+ message send, object/item CRUD, beaconing, conversation claiming), Admin (+ user management, role promotion). Role enforcement via chi middleware on all API endpoints
+- **User presence** — Connected users listed in `/api/users` (tokens stripped). User menu in toolbar shows current user initial, name, role, and disconnect button. Real-time user list available to all connected browsers
+- **Message claiming / dispatch queue** — Operators claim conversation threads to indicate they're handling a reply. Claim status visible to all operators as a tag in the conversation list. Claim/release buttons with one-click operation. Prevents duplicate replies from shared stations during emcomm operations
+- **Local annotations** — Non-transmitting map markers (point, line, area) with GeoJSON geometry, labels, and styling. Stored in SQLite, synced across all connected browsers via WebSocket. Full CRUD API with plotter-level access control. Type validation ensures geometry matches annotation type
+- **Activity logging** — All user actions timestamped and attributed: session start/end, messages sent, objects created/killed, annotations created/deleted, beacon sends, transport events, config changes. Queryable with filters (time range, user, action type, pagination). CSV export for offline analysis. Real-time activity feed via WebSocket
+- **Auth-aware frontend** — Login overlay (display name + optional PIN), session store with role-derived permissions (`canPlot`, `canOperate`, `canAdmin`), user menu component, role-gated UI elements. Data stores only initialize after successful login. Activity panel with live updates and CSV export button
 
 ### Running Nymeria
 
@@ -450,17 +459,17 @@ Full RF station capability via Direwolf and hardware TNCs.
 - [x] Docker Compose deployment with Direwolf
 - [x] Transport status monitoring in UI
 
-### Phase 3 — Multi-User
+### Phase 3 — Multi-User :white_check_mark:
 
 Shared operational picture for emcomm and event support.
 
-- [ ] Multi-user session management
-- [ ] Role system (Observer, Plotter, Operator, Admin)
-- [ ] User presence indicators
-- [ ] Message claiming / dispatch queue
-- [ ] Local annotations (non-transmitting map markers)
-- [ ] Shared annotation sync across all browsers
-- [ ] Activity log with user attribution
+- [x] Multi-user session management
+- [x] Role system (Observer, Plotter, Operator, Admin)
+- [x] User presence indicators
+- [x] Message claiming / dispatch queue
+- [x] Local annotations (non-transmitting map markers)
+- [x] Shared annotation sync across all browsers
+- [x] Activity log with user attribution
 
 ### Phase 4 — Emcomm Features
 
