@@ -371,15 +371,17 @@ logging:
 
 ### What Works Today
 
+- **Unified map-centric UI** — Single-page command-and-control interface with the map always visible. Desktop: floating toolbar + slide-in right panel (380px). Mobile: floating action buttons + draggable bottom sheet with peek/half/full snap points and velocity-based flick gestures
+- **Station detail panel** — Tabbed view (Info / Messages / Track) slides in when clicking a station marker or selecting from the list. Info shows position, speed, course, altitude, symbol, source. Messages tab has inline compose with 67-char APRS limit. Track tab shows coordinate history
+- **Inline search** — Desktop: search input in toolbar with dropdown results. Mobile: full-screen search overlay with auto-focus. Both filter stations by callsign or comment text, select to fly-to on map
+- **Message to unknown stations** — Can compose and send messages to any callsign, even ones not yet heard. The detail view gracefully degrades to a compose-only interface with "Not yet heard" indicator
+- **Connection status indicator** — Live WebSocket state (Connected/Disconnected/Reconnecting) shown as a pill with animated dot. Desktop: bottom-left. Mobile: in bottom sheet peek bar
 - **APRS-IS connectivity** — TCP connection with passcode authentication, server-side filtering, automatic reconnect with exponential backoff (1s to 5min cap)
 - **Full packet parsing** — All standard APRS types: position (compressed/uncompressed), Mic-E, messages, objects, items, weather, status, telemetry, third-party, queries. APRS 1.2 extensions: !DAO! precision, frequency-in-comment, microwave band prefixes, supersonic speed, AutoAnswer convention, weather radiation/voltage/flood fields
 - **Station tracking** — In-memory tracker with position history, deduplication (FNV64a hash, 30s window), geographic bounding box queries, prefix search, 80-minute stale timeout with background sweep
 - **Messaging** — Full state machine (pending/sent/acked/rejected/failed), retry with exponential backoff (30s initial, 2x, 5min cap, 7 retries), auto-ack inbound, conversation threading, bulletin support, dedup
 - **Real-time WebSocket feed** — Station and message events broadcast to all connected browsers via nhooyr.io/websocket
 - **REST API** — Stations (with bounds/search), messages (per-callsign), transports, health, config
-- **Map UI** — Full-viewport Leaflet map with color-coded station markers, track polylines, sidebar with search, marker popups with station details
-- **Station UI** — Searchable station list sorted by last heard, station detail page with position, track history, symbol info, and links to messaging/map
-- **Message UI** — Conversation list with unread badges, message thread with compose (67-char APRS limit), delivery state indicators, real-time updates
 - **APRS symbols** — Color-coded circular icon system covering ~50 common primary/alternate table symbols with fallback for unknown codes
 - **SQLite persistence** — WAL mode, version-based migrations, CRUD for stations, track points, messages, and activity log
 - **YAML config** — Validation (callsign, SSID 0-15, lat/lon bounds, listen address), environment variable overrides (NYMERIA_LISTEN, NYMERIA_CALLSIGN, NYMERIA_DB_PATH, NYMERIA_LOG_LEVEL), documented example file
@@ -467,7 +469,7 @@ Features specifically for emergency communications deployments.
 - [ ] TAK/ATAK CoT bridge
 - [ ] Raw packet view / protocol inspector
 - [ ] Plugin / extension system
-- [ ] Mobile-optimized responsive UI
+- [x] Mobile-optimized responsive UI
 - [ ] Map layer controls (weather, terrain, topo)
 
 ---
