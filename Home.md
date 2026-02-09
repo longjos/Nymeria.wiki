@@ -338,6 +338,11 @@ station:
   lat: 35.9285
   lon: -84.3110
   symbol: "/-"  # House
+  # Pre-configured tactical aliases (optional)
+  tactical_aliases:
+    W4ABC-9: SHELTER-1
+    N5XYZ: NET-CTRL
+    KD0ABC-5: EOC
 
 # Transports
 transports:
@@ -432,6 +437,7 @@ logging:
 - **Net map overlays** — Status-colored halos on operator markers (green/blue/yellow/purple/orange/red/gray matching 7 operator statuses). Voice-only operators shown with square markers instead of circles. Mission flag markers color-coded by priority (green=routine, amber=priority, orange=welfare, red=emergency). Dashed blue assignment lines connecting operators to their mission locations. Staleness fade (opacity 0.4) on operators not heard for >20 minutes. Click operator halo → opens Net Control panel. Click mission flag → opens Net Control panel
 - **Real-time sync** — All net control state (net, check-ins, missions, timeline) broadcast via WebSocket. 7 event types for instant multi-browser synchronization. Toolbar badge shows active net with operator count
 - **REST API** — 20 endpoints under `/api/nets/` for full net lifecycle management including mission assignment/unassignment and CSV roster export. GET endpoints available to all authenticated users, write endpoints gated to Operator role
+- **Tactical callsign aliases** — Global tactical callsign table mapping APRS callsigns to role/location identifiers (e.g., W4ABC-9 → "SHELTER-1"). Three assignment methods: pre-configured in YAML config, assigned via UI by Plotter+ users, or auto-detected from incoming APRS TACTICAL messages (`:TACTICAL :call=name;call2=name2`). Aliases persist in SQLite independently of net sessions. Displayed as primary label across all views — map marker tooltips, station cards, station detail headers, and search results. Station detail provides inline edit (pencil icon) for Plotter+ role. All search interfaces (station list, activity rail, mobile search overlay) match against both callsign and tactical alias. When a station checks into a net and has a global alias, the net check-in's tactical call is auto-populated. Real-time sync via `tactical_set` / `tactical_removed` WebSocket events. REST API: GET/PUT/DELETE `/api/tactical/{callsign}`
 
 ### Running Nymeria
 
@@ -502,7 +508,7 @@ Features specifically for emergency communications deployments.
 - [ ] ICS-309 Communications Log generation (PDF/CSV)
 - [ ] Offline map tile caching / pre-loading
 - [ ] Headless mode for IGate/digi deployments
-- [x] Tactical callsign support (via Net Control check-in)
+- [x] Tactical callsign support (global alias table, config/UI/APRS assignment, net auto-populate)
 - [ ] Bulletin board display
 - [x] Net check-in tracking (Net Control Dashboard)
 
