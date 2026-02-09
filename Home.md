@@ -55,6 +55,9 @@ APRS is a complicated protocol with decades of accumulated quirks. Nymeria shoul
 │  │ (Leaflet│ │  List /  │ │  / Chat  │ │ Annotations  │  │
 │  │ MapLibre)│ │  Detail  │ │          │ │              │  │
 │  └─────────┘ └──────────┘ └──────────┘ └─────────────┘  │
+│  ┌──────────────────────────────────────────────────┐    │
+│  │  Net Control Dashboard (Roster/Missions/Timeline) │    │
+│  └──────────────────────────────────────────────────┘    │
 │  Compiled to static assets, embedded in Go binary        │
 └──────────────────┬───────────────────────────────────────┘
                    │
@@ -83,6 +86,13 @@ APRS is a complicated protocol with decades of accumulated quirks. Nymeria shoul
 │  │ items, local │  │ timestamped  │  │ system, user  │  │
 │  │ annotations  │  │ and logged   │  │ presence      │  │
 │  └──────────────┘  └──────────────┘  └───────────────┘  │
+│                                                          │
+│  ┌──────────────────────────────────────────────────┐    │
+│  │           Net Control Manager                     │    │
+│  │                                                   │    │
+│  │  Net lifecycle, operator roster, missions,        │    │
+│  │  roll call, timeline logging, NCS transfer        │    │
+│  └──────────────────────────────────────────────────┘    │
 │                                                          │
 │  ┌──────────────────────────────────────────────────┐    │
 │  │           Transport Layer (pluggable)             │    │
@@ -367,7 +377,7 @@ logging:
 
 ## Current Status
 
-**Phases 1, 2, and 3 are complete.** Nymeria is a full-featured, multi-user APRS client with RF station capability. It connects to APRS-IS, Direwolf via KISS TCP, and hardware TNCs via serial KISS — supporting simultaneous dual-transport operation with automatic deduplication. Multiple operators can share a single station with role-based access control, message claiming for dispatch coordination, local annotations for shared situational awareness, and a complete activity log.
+**Phases 1, 2, and 3 are complete. Phase 4 is in progress.** Nymeria is a full-featured, multi-user APRS client with RF station capability and emergency communications support. It connects to APRS-IS, Direwolf via KISS TCP, and hardware TNCs via serial KISS — supporting simultaneous dual-transport operation with automatic deduplication. Multiple operators can share a single station with role-based access control, message claiming for dispatch coordination, local annotations for shared situational awareness, a complete activity log, and a Net Control Dashboard for managing formal APRS nets.
 
 ### What Works Today
 
@@ -408,6 +418,17 @@ logging:
 - **Local annotations** — Non-transmitting map markers (point, line, area) with GeoJSON geometry, labels, and styling. Stored in SQLite, synced across all connected browsers via WebSocket. Full CRUD API with plotter-level access control. Type validation ensures geometry matches annotation type
 - **Activity logging** — All user actions timestamped and attributed: session start/end, messages sent, objects created/killed, annotations created/deleted, beacon sends, transport events, config changes. Queryable with filters (time range, user, action type, pagination). CSV export for offline analysis. Real-time activity feed via WebSocket
 - **Auth-aware frontend** — Login overlay (display name + optional PIN), session store with role-derived permissions (`canPlot`, `canOperate`, `canAdmin`), user menu component, role-gated UI elements. Data stores only initialize after successful login. Activity panel with live updates and CSV export button
+
+#### Phase 4 — Emcomm (In Progress)
+- **Net Control Dashboard** — Full Net Control Station (NCS) management panel integrated into the existing side panel / bottom sheet UI. Create, open, and close formal APRS nets with name, type (tactical/training/skywarn/traffic/emergency/custom), frequency, and notes. SQLite-persisted with schema v3 migration (5 new tables, 8 indexes)
+- **Operator roster** — Quick-add bar with callsign + traffic shortcut (R/P/W/E for routine/priority/welfare/emergency). Auto-populates operator position and details from APRS tracker data (tries exact match, root callsign, then prefix search). 7 operator statuses: available, assigned, enroute, on-scene, BRB, missing, released. Smart sort prioritizes urgency: missing → emergency → stale (>20min) → available → working → released
+- **Mission tracking** — Create and manage missions (tasks/assignments) with title, description, priority, status (open/active/complete), and operator assignment. Full CRUD with real-time sync
+- **Timeline auto-logging** — Every net action automatically generates a timestamped event: net open/close, check-in/out, status changes, assignments, mission updates, roll calls, NCS transfers. Filterable by event type. Chronological feed with emoji icons
+- **Roll call** — One-click roll call initiation logged to timeline. Per-operator roll call response recording with missed-count tracking. Operators with missed roll calls shown with warning badge
+- **NCS transfer** — Hand off net control to another operator with full attribution in timeline
+- **Fuzzy operator search** — Substring match on callsign (not just prefix), so "YFA" finds "KG4YFA". Debounced 200ms auto-complete in quick-add bar. Non-APRS operators supported via manual entry
+- **Real-time sync** — All net control state (net, check-ins, missions, timeline) broadcast via WebSocket. 7 event types for instant multi-browser synchronization. Toolbar badge shows active net with operator count
+- **REST API** — 17 endpoints under `/api/nets/` for full net lifecycle management. GET endpoints available to all authenticated users, write endpoints gated to Operator role
 
 ### Running Nymeria
 
@@ -478,9 +499,9 @@ Features specifically for emergency communications deployments.
 - [ ] ICS-309 Communications Log generation (PDF/CSV)
 - [ ] Offline map tile caching / pre-loading
 - [ ] Headless mode for IGate/digi deployments
-- [ ] Tactical callsign support
+- [x] Tactical callsign support (via Net Control check-in)
 - [ ] Bulletin board display
-- [ ] Net check-in tracking
+- [x] Net check-in tracking (Net Control Dashboard)
 
 ### Phase 5 — Advanced / Future
 
