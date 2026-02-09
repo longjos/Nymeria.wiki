@@ -438,6 +438,11 @@ logging:
 - **Real-time sync** — All net control state (net, check-ins, missions, timeline) broadcast via WebSocket. 7 event types for instant multi-browser synchronization. Toolbar badge shows active net with operator count
 - **REST API** — 20 endpoints under `/api/nets/` for full net lifecycle management including mission assignment/unassignment and CSV roster export. GET endpoints available to all authenticated users, write endpoints gated to Operator role
 - **Tactical callsign aliases** — Global tactical callsign table mapping APRS callsigns to role/location identifiers (e.g., W4ABC-9 → "SHELTER-1"). Three assignment methods: pre-configured in YAML config, assigned via UI by Plotter+ users, or auto-detected from incoming APRS TACTICAL messages (`:TACTICAL :call=name;call2=name2`). Aliases persist in SQLite independently of net sessions. Displayed as primary label across all views — map marker tooltips, station cards, station detail headers, and search results. Station detail provides inline edit (pencil icon) for Plotter+ role. All search interfaces (station list, activity rail, mobile search overlay) match against both callsign and tactical alias. When a station checks into a net and has a global alias, the net check-in's tactical call is auto-populated. Real-time sync via `tactical_set` / `tactical_removed` WebSocket events. REST API: GET/PUT/DELETE `/api/tactical/{callsign}`
+- **Mission-aware annotations** — Annotations extended with 8 categories (incident, resource, checkpoint, hazard, route, boundary, assignment, general), category-specific lifecycle statuses, and 4 priority levels (routine, priority, urgent, emergency). Category-geometry validation (e.g., incidents are points, routes are lines, boundaries are areas). Terminal status auto-sets resolvedAt. Filter by category, status, priority, and operation. Schema v7 migration adds all new columns with backward-compatible defaults
+- **Annotation templates** — 15 builtin templates across 3 packs: Event (Aid Station, SAG Vehicle, Course Route, Incident Report, Start/Finish), SAR (Last Known Point, Search Sector, Clue, Base Camp, Hasty Search Route), Disaster (Shelter, Damage Assessment, Road Closure, Distribution Point, Evacuation Route). Template picker auto-fills category, type, priority, and default color
+- **Operations** — Named groupings of annotations for distinct events/exercises. CRUD with archive support — archiving an operation expires all linked annotations. Schema v8 migration adds operations table. Operation filter on annotation list
+- **Annotation ↔ mission bridge** — Bidirectional status sync between annotations and net control missions with loop guard to prevent infinite recursion. Promote annotations to missions, link missions to map annotations. Mission status changes auto-update linked annotation status and vice versa. Unlink API to detach
+- **APRS Object bridge** — Promote point annotations to RF-transmitted APRS objects. Category-to-symbol mapping (incident→emergency, resource→cross, checkpoint→digipeater, etc.). Object name truncated to 9 chars per APRS spec. Transmit/stop API with pulsing TX indicator in UI. Activity logging for transmit events
 
 ### Running Nymeria
 
@@ -501,7 +506,7 @@ Shared operational picture for emcomm and event support.
 - [x] Shared annotation sync across all browsers
 - [x] Activity log with user attribution
 
-### Phase 4 — Emcomm Features
+### Phase 4 — Emcomm Features :white_check_mark:
 
 Features specifically for emergency communications deployments.
 
@@ -509,8 +514,12 @@ Features specifically for emergency communications deployments.
 - [ ] Offline map tile caching / pre-loading
 - [ ] Headless mode for IGate/digi deployments
 - [x] Tactical callsign support (global alias table, config/UI/APRS assignment, net auto-populate)
-- [ ] Bulletin board display
+- [x] Bulletin board display
 - [x] Net check-in tracking (Net Control Dashboard)
+- [x] Mission-aware annotations (categories, statuses, priorities, operations)
+- [x] Annotation templates (15 builtin across event/SAR/disaster packs)
+- [x] Annotation ↔ mission bridge (bidirectional status sync)
+- [x] APRS Object bridge (transmit annotations as RF objects)
 
 ### Phase 5 — Advanced / Future
 
