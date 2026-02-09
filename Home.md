@@ -424,7 +424,7 @@ logging:
 - **Activity logging** — All user actions timestamped and attributed: session start/end, messages sent, objects created/killed, annotations created/deleted, beacon sends, transport events, config changes. Queryable with filters (time range, user, action type, pagination). CSV export for offline analysis. Real-time activity feed via WebSocket
 - **Auth-aware frontend** — Login overlay (display name + optional PIN), session store with role-derived permissions (`canPlot`, `canOperate`, `canAdmin`), user menu component, role-gated UI elements. Data stores only initialize after successful login. Activity panel with live updates and CSV export button
 
-#### Phase 4 — Emcomm (In Progress)
+#### Phase 4 — Emcomm (Complete)
 - **Net Control Dashboard** — Full Net Control Station (NCS) management panel integrated into the existing side panel / bottom sheet UI. Create, open, and close formal APRS nets with name, type (tactical/training/skywarn/traffic/emergency/custom), frequency, mission brief, and notes. SQLite-persisted with schema v4 migration (5 new tables, 10 indexes). Net summary generated on close with duration, check-in count, traffic handled, and missions completed
 - **Operator roster** — Quick-add bar with callsign + traffic shortcut (R/P/W/E for routine/priority/welfare/emergency). Auto-populates operator position and details from APRS tracker data (tries exact match, root callsign, then prefix search). 7 operator statuses: available, assigned, enroute, on-scene, BRB, missing, released. Smart sort prioritizes urgency: missing → emergency → stale (>20min) → available → working → released. Roster search deduplication (typing an already checked-in callsign highlights their card instead of creating a duplicate). Fly-to button per operator for quick map navigation. Source-aware check-ins: APRS-detected stations tagged as "aprs", manually entered as "voice" with VOX badge
 - **Mission management** — Full mission CRUD with title, description, priority (routine/priority/welfare/emergency), status (open/active/complete), location text, and lat/lon map coordinates. Mission-operator FK assignment supporting multiple operators per mission. Assign operators from roster cards or from mission cards (bidirectional). Priority-sorted mission list with color-coded left edge bars. Assigned operator chips with status-colored dots on mission cards. Elapsed time display. Filter chips (All/Active/Done) for mission tab. Smart sort: emergency > priority > welfare > routine, then active > open > complete
@@ -443,6 +443,8 @@ logging:
 - **Operations** — Named groupings of annotations for distinct events/exercises. CRUD with archive support — archiving an operation expires all linked annotations. Schema v8 migration adds operations table. Operation filter on annotation list
 - **Annotation ↔ mission bridge** — Bidirectional status sync between annotations and net control missions with loop guard to prevent infinite recursion. Promote annotations to missions, link missions to map annotations. Mission status changes auto-update linked annotation status and vice versa. Unlink API to detach
 - **APRS Object bridge** — Promote point annotations to RF-transmitted APRS objects. Category-to-symbol mapping (incident→emergency, resource→cross, checkpoint→digipeater, etc.). Object name truncated to 9 chars per APRS spec. Transmit/stop API with pulsing TX indicator in UI. Activity logging for transmit events
+- **ICS-309 Communications Log** — Automatic ICS-309 form generation from APRS message traffic. Backend builds structured report from message engine data filtered by time range. Net session auto-populates header fields (incident name, operational period, NCS callsign). Full-page print-optimized layout via `@media print` CSS — users print to PDF with Ctrl+P. CSV export with ICS-309 metadata header block. Accessible from Net Control panel header (document icon button). Editable header fields (incident name, date range, operator name, station ID) with live table refresh. REST API: GET `/api/ics309` (JSON), GET `/api/ics309/export` (CSV download) with `netId`, `from`, `to`, `incidentName`, `operatorName`, `stationId` query parameters
+- **Offline map tile caching** — File-based tile cache with Go proxy endpoint (`GET /tiles/{z}/{x}/{y}`). Map loads tiles through local server instead of directly from OSM. Cache miss → fetch from upstream, save to disk, return. Rate-limited to 2 req/sec for OSM tile usage policy compliance. Pre-cache UI in Transport panel: collapsible "Offline Tiles" section with cache stats (tile count, disk usage), zoom range selector (min/max), tile count estimator, and "Cache View" button with real-time WebSocket progress bar. Configurable via `tile_cache` YAML section (enabled by default, customizable data dir, tile URL, max zoom). Critical for field deployments with limited or no internet connectivity
 
 ### Running Nymeria
 
@@ -510,9 +512,9 @@ Shared operational picture for emcomm and event support.
 
 Features specifically for emergency communications deployments.
 
-- [ ] ICS-309 Communications Log generation (PDF/CSV)
-- [ ] Offline map tile caching / pre-loading
-- [ ] Headless mode for IGate/digi deployments
+- [x] ICS-309 Communications Log generation (print-to-PDF/CSV)
+- [x] Offline map tile caching / pre-loading
+- [x] ~~Headless mode for IGate/digi deployments~~ (wontfix — Direwolf serves this role)
 - [x] Tactical callsign support (global alias table, config/UI/APRS assignment, net auto-populate)
 - [x] Bulletin board display
 - [x] Net check-in tracking (Net Control Dashboard)
