@@ -382,7 +382,7 @@ logging:
 
 ## Current Status
 
-**Phases 1, 2, and 3 are complete. Phase 4 is in progress.** Nymeria is a full-featured, multi-user APRS client with RF station capability and emergency communications support. It connects to APRS-IS, Direwolf via KISS TCP, and hardware TNCs via serial KISS — supporting simultaneous dual-transport operation with automatic deduplication. Multiple operators can share a single station with role-based access control, message claiming for dispatch coordination, local annotations for shared situational awareness, a complete activity log, and a Net Control Dashboard for managing formal APRS nets.
+**Phases 1–4 are complete. Phase 5 is in progress.** Nymeria is a full-featured, multi-user APRS client with RF station capability and emergency communications support. It connects to APRS-IS, Direwolf via KISS TCP, and hardware TNCs via serial KISS — supporting simultaneous dual-transport operation with automatic deduplication. Multiple operators can share a single station with role-based access control, message claiming for dispatch coordination, local annotations for shared situational awareness, a complete activity log, and a Net Control Dashboard for managing formal APRS nets. Phase 5 adds weather station dashboard, telemetry graphing, and moving object enhancements.
 
 ### What Works Today
 
@@ -448,6 +448,13 @@ logging:
 - **Pinned key stations** — Persistent chip strip above the roster for NCS quick-access to critical operators (medical lead, sweep, SAG coordinator). Each chip shows status color dot, callsign, tactical call, and last-heard age with staleness coloring. Click to scroll to operator card, drag to reorder. Pin/unpin via operator card overflow menu or command palette (P key shortcut). Maximum 8 pinned stations per net. Stale chips (>20min) get amber border, missing/emergency chips pulse red. Auto-unpin on checkout. Persisted per-net in SQLite (schema v17), synced via WebSocket. Mobile: horizontal scrollable chip strip. REST API: POST/DELETE `/api/nets/{id}/pin/{callsign}`, PUT `/api/nets/{id}/pins` for reorder
 - **ICS-309 Communications Log** — Automatic ICS-309 form generation from APRS message traffic. Backend builds structured report from message engine data filtered by time range. Net session auto-populates header fields (incident name, operational period, NCS callsign). Full-page print-optimized layout via `@media print` CSS — users print to PDF with Ctrl+P. CSV export with ICS-309 metadata header block. Accessible from Net Control panel header (document icon button). Editable header fields (incident name, date range, operator name, station ID) with live table refresh. REST API: GET `/api/ics309` (JSON), GET `/api/ics309/export` (CSV download) with `netId`, `from`, `to`, `incidentName`, `operatorName`, `stationId` query parameters
 - **Offline map tile caching** — File-based tile cache with Go proxy endpoint (`GET /tiles/{z}/{x}/{y}`). Map loads tiles through local server instead of directly from OSM. Cache miss → fetch from upstream, save to disk, return. Rate-limited to 2 req/sec for OSM tile usage policy compliance. Pre-cache UI in Transport panel: collapsible "Offline Tiles" section with cache stats (tile count, disk usage), zoom range selector (min/max), tile count estimator, and "Cache View" button with real-time WebSocket progress bar. Configurable via `tile_cache` YAML section (enabled by default, customizable data dir, tile URL, max zoom). Critical for field deployments with limited or no internet connectivity
+
+#### Phase 5 — Advanced (In Progress)
+- **Weather station dashboard** — Weather data parsed from APRS weather packets and displayed in station detail panel. Dedicated weather panel with historical charts (temperature, wind, pressure, humidity, rain). Weather map overlay showing current conditions at weather station locations. Weather readings persisted in SQLite with configurable retention and purge. Metric/imperial unit toggle
+- **Telemetry display & graphing** — PARM/UNIT/EQNS/BITS metadata parsing from APRS telemetry definition packets. Telemetry data panel with multi-channel analog/digital charts. Equation coefficients applied for calibrated values. Telemetry readings persisted in SQLite with purge support
+- **Moving object enhancements** — TrackPoint extended with speed/course per point (SQLite v18 schema). Direction arrows on moving station markers — small rotated SVG triangle indicating heading, visible when speed > 1 km/h. Track highlighting on hover (thicker, solid, brighter polyline) with persistent highlight for selected station. Dead reckoning projection cone for moving stations 1–15 minutes after last report — semi-transparent polygon widens from ±5° to ±30° uncertainty with linearly decaying opacity, updated every 30 seconds client-side. Station detail track tab shows speed and course per track point
+- **Unified map-centric UI** — Single-page command-and-control interface with the map always visible. Desktop: floating toolbar + slide-in right panel (380px). Mobile: floating action buttons + draggable bottom sheet with peek/half/full snap points and velocity-based flick gestures
+- **Situation board** — Net control consolidated attention view highlighting items needing NCS action: missing operators, stale check-ins, emergency/welfare traffic, active missions with assigned operators, missed roll calls
 
 ### Running Nymeria
 
@@ -529,8 +536,9 @@ Features specifically for emergency communications deployments.
 
 ### Phase 5 — Advanced / Future
 
-- [ ] Weather station dashboard
-- [ ] Telemetry display and graphing
+- [x] Weather station dashboard
+- [x] Telemetry display and graphing
+- [x] Moving object enhancements (direction arrows, track highlighting, dead reckoning)
 - [ ] BLE KISS transport
 - [ ] DF / direction finding overlay
 - [ ] TAK/ATAK CoT bridge
