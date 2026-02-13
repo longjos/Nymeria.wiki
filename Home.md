@@ -427,6 +427,14 @@ logging:
 #### Phase 4 — Emcomm (Complete)
 - **Net Control Dashboard** — Full Net Control Station (NCS) management panel integrated into the existing side panel / bottom sheet UI. Create, open, and close formal APRS nets with name, type (tactical/training/skywarn/traffic/emergency/custom), frequency, mission brief, and notes. SQLite-persisted with schema v4 migration (5 new tables, 10 indexes). Net summary generated on close with duration, check-in count, traffic handled, and missions completed
 - **Operator roster** — Quick-add bar with callsign + traffic shortcut (R/P/W/E for routine/priority/welfare/emergency). Auto-populates operator position and details from APRS tracker data (tries exact match, root callsign, then prefix search). 7 operator statuses: available, assigned, enroute, on-scene, BRB, missing, released. Smart sort prioritizes urgency: missing → emergency → stale (>20min) → available → working → released. Roster search deduplication (typing an already checked-in callsign highlights their card instead of creating a duplicate). Fly-to button per operator for quick map navigation. Source-aware check-ins: APRS-detected stations tagged as "aprs", manually entered as "voice" with VOX badge
+	- **Command palette** — The quick-add bar doubles as a full command palette for high-tempo NCS operations. Every action that previously required multi-click navigation through cards and menus can now be typed in a single command. Context-sensitive autocomplete after each token (Tab to complete, arrow keys to navigate suggestions). Color-coded mode indicator badge shows what action will execute before you press Enter. Toast confirmation on every action. Command history via Up/Down arrows (session-persisted, last 20). Escape clears. Fully backward-compatible — unrecognized input falls back to the original check-in behavior. Commands:
+		- **Check-in:** `KD7BBC` (no traffic), `KD7BBC R` (routine), `KD7BBC E medical` (emergency, medical category)
+		- **Status change:** `KD7BBC assigned`, `KD7BBC enroute`, `KD7BBC onscene`, `KD7BBC brb`, `KD7BBC missing` (only works for already-checked-in operators)
+		- **Checkout:** `KD7BBC out`
+		- **Note:** `KD7BBC note has medical supplies, ETA 10 min` (or shorthand: `KD7BBC n ...`)
+		- **Mission create:** `mission Search Grid Alpha`
+		- **Mission assign:** `KD7BBC assign Search Grid Alpha` (fuzzy matches active mission titles)
+		- **Location update:** `KD7BBC loc Checkpoint 3` (matches net annotation names) or `KD7BBC loc 35.1234 -89.4567` (raw coordinates)
 - **Mission management** — Full mission CRUD with title, description, priority (routine/priority/welfare/emergency), status (open/active/complete), location text, and lat/lon map coordinates. Mission-operator FK assignment supporting multiple operators per mission. Assign operators from roster cards or from mission cards (bidirectional). Priority-sorted mission list with color-coded left edge bars. Assigned operator chips with status-colored dots on mission cards. Elapsed time display. Filter chips (All/Active/Done) for mission tab. Smart sort: emergency > priority > welfare > routine, then active > open > complete
 - **Timeline auto-logging** — Every net action automatically generates a timestamped event: net open/close, check-in/out, status changes, assignments, mission updates, roll calls, NCS transfers. Filterable by event type (chips) and by operator callsign (search input). Chronological feed with emoji icons
 - **Roll call** — One-click roll call initiation logged to timeline. Per-operator roll call response recording with missed-count tracking. Auto-mark Missing after 2 consecutive missed roll calls (MissedRollCallThreshold = 2). Operators with missed roll calls shown with warning badge
@@ -533,6 +541,7 @@ Features specifically for emergency communications deployments.
 - [x] Annotation ↔ mission bridge (bidirectional status sync)
 - [x] APRS Object bridge (transmit annotations as RF objects)
 - [x] Pinned key stations (persistent chip strip for quick NCS access to critical operators)
+- [x] NCS command palette (single-input command interface for high-tempo net operations — status, notes, missions, locations, checkout)
 
 ### Phase 5 — Advanced / Future
 
