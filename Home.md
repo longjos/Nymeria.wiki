@@ -180,14 +180,16 @@ Every connected browser receives real-time updates via WebSocket. When any clien
 
 ### Roles
 
-Authentication is kept lightweight for field use. No accounts or passwords by default. Users choose a display name when connecting. An optional PIN can protect elevated roles.
+Authentication uses an admin-approved invite flow designed for field use. No accounts or passwords. The first user to connect automatically becomes Admin. Subsequent users enter their display name and wait for an admin to approve their access request with a role assignment. Approval and denial happen in real-time via WebSocket — the requesting user's browser updates instantly. Returning users whose sessions expired within a configurable reconnect window (default 4 hours) are auto-approved at their previous role when they reconnect with their saved token.
 
-| Role | Map View | Annotations | APRS Objects | Messages | Config |
-|---|---|---|---|---|---|
-| **Observer** | ✓ | — | — | Read only | — |
-| **Plotter** | ✓ | Create/edit | Create/edit | Read only | — |
-| **Operator** | ✓ | Create/edit | Create/edit | Send/receive | — |
-| **Admin** | ✓ | Create/edit | Create/edit | Send/receive | Full |
+| Role | Map View | Annotations | APRS Objects | Messages | Config | Approve Users |
+|---|---|---|---|---|---|---|
+| **Observer** | ✓ | — | — | Read only | — | — |
+| **Plotter** | ✓ | Create/edit | Create/edit | Read only | — | — |
+| **Operator** | ✓ | Create/edit | Create/edit | Send/receive | — | — |
+| **Admin** | ✓ | Create/edit | Create/edit | Send/receive | Full | ✓ |
+
+All read-only API endpoints (stations, messages, annotations, etc.) require at least Observer-level authentication. The WebSocket connection requires a valid session token. Unauthenticated requests receive 401; pending (not yet approved) users receive 403.
 
 ### Message Claiming
 
@@ -364,7 +366,7 @@ transports:
 # Server
 server:
   listen: ":8080"
-  # pin: "1234"  # Optional admin PIN
+  # reconnect_window: 4h  # How long expired sessions allow auto-reconnection
 
 # Beaconing
 beacon:
@@ -416,13 +418,13 @@ logging:
 - **Docker Compose deployment** — Production-ready `docker-compose.yml` bundling Nymeria with Direwolf. Soundcard passthrough for RF operation. Volume mounts for config and persistent data. Example configs for both Direwolf and Nymeria. Healthcheck endpoint. Works on amd64 and arm64 (Raspberry Pi 4)
 
 #### Phase 3 — Multi-User
-- **Lightweight session management** — Display name + optional single PIN for authentication. No accounts or passwords. PIN configured → correct PIN gets Operator role, no/wrong PIN gets Observer. No PIN configured → everyone is Operator (zero friction for single-user deployments). In-memory sessions with crypto/rand tokens, 30-minute inactivity timeout with background sweep
+- **Admin-approved invite flow** — No accounts or passwords. First user auto-becomes Admin. Subsequent users enter a display name and wait for admin approval with role selection. Real-time WebSocket delivery of approval/denial events. Returning users auto-reconnect at their previous role within a configurable reconnect window (default 4 hours). In-memory sessions with crypto/rand tokens, configurable inactivity timeout with background sweep. All read endpoints require authenticated approved session; WebSocket requires token auth via query parameter
 - **4-tier role system** — Observer (read-only map/stations/messages), Plotter (+ annotation create/edit/delete), Operator (+ message send, object/item CRUD, beaconing, conversation claiming), Admin (+ user management, role promotion). Role enforcement via chi middleware on all API endpoints
 - **User presence** — Connected users listed in `/api/users` (tokens stripped). User menu in toolbar shows current user initial, name, role, and disconnect button. Real-time user list available to all connected browsers
 - **Message claiming / dispatch queue** — Operators claim conversation threads to indicate they're handling a reply. Claim status visible to all operators as a tag in the conversation list. Claim/release buttons with one-click operation. Prevents duplicate replies from shared stations during emcomm operations
 - **Local annotations** — Non-transmitting map markers (point, line, area) with GeoJSON geometry, labels, and styling. Stored in SQLite, synced across all connected browsers via WebSocket. Full CRUD API with plotter-level access control. Type validation ensures geometry matches annotation type
 - **Activity logging** — All user actions timestamped and attributed: session start/end, messages sent, objects created/killed, annotations created/deleted, beacon sends, transport events, config changes. Queryable with filters (time range, user, action type, pagination). CSV export for offline analysis. Real-time activity feed via WebSocket
-- **Auth-aware frontend** — Login overlay (display name + optional PIN), session store with role-derived permissions (`canPlot`, `canOperate`, `canAdmin`), user menu component, role-gated UI elements. Data stores only initialize after successful login. Activity panel with live updates and CSV export button
+- **Auth-aware frontend** — 3-state login overlay (request form → waiting for approval → denied with retry), session store with status-derived permissions (`isApproved`, `isPending`, `isDenied`, `canPlot`, `canOperate`, `canAdmin`), pending access request badge on settings icon, PendingApprovals admin component for real-time approve/deny with role picker, user menu component, role-gated UI elements. WebSocket connects immediately after login (even while pending) for real-time approval delivery. Data stores only initialize after approval. Activity panel with live updates and CSV export button
 
 #### Phase 4 — Emcomm (Complete)
 - **Net Control Dashboard** — Full Net Control Station (NCS) management panel integrated into the existing side panel / bottom sheet UI. Create, open, and close formal APRS nets with name, type (tactical/training/skywarn/traffic/emergency/custom), frequency, mission brief, and notes. SQLite-persisted with schema v4 migration (5 new tables, 10 indexes). Net summary generated on close with duration, check-in count, traffic handled, and missions completed
@@ -463,6 +465,7 @@ logging:
 - **Moving object enhancements** — TrackPoint extended with speed/course per point (SQLite v18 schema). Direction arrows on moving station markers — small rotated SVG triangle indicating heading, visible when speed > 1 km/h. Track highlighting on hover (thicker, solid, brighter polyline) with persistent highlight for selected station. Dead reckoning projection cone for moving stations 1–15 minutes after last report — semi-transparent polygon widens from ±5° to ±30° uncertainty with linearly decaying opacity, updated every 30 seconds client-side. Station detail track tab shows speed and course per track point
 - **Unified map-centric UI** — Single-page command-and-control interface with the map always visible. Desktop: floating toolbar + slide-in right panel (380px). Mobile: floating action buttons + draggable bottom sheet with peek/half/full snap points and velocity-based flick gestures
 - **Situation board** — Net control consolidated attention view highlighting items needing NCS action: missing operators, stale check-ins, emergency/welfare traffic, active missions with assigned operators, missed roll calls
+- **Checkpoint & event progress tracking** — For linear events (bike rides, parades, convoys), tracks where the front and back of the event are. Checkpoint annotations get sequence metadata, passage recording (label, direction, time), and progress computation. Route progress bar in the situation board shows checkpoint dots color-coded by status with tracked elements (lead, sweep, etc.) positioned along the route. Command palette supports `cpN label` syntax for rapid passage logging. LocationManager auto-assigns sequence numbers and provides inline checkpoint meta editing. Passages recorded as timeline events for full history. Real-time WebSocket updates for all checkpoint state changes
 
 ### Running Nymeria
 
@@ -518,10 +521,11 @@ Full RF station capability via Direwolf and hardware TNCs.
 
 Shared operational picture for emcomm and event support.
 
-- [x] Multi-user session management
+- [x] Multi-user session management (admin-approved invite flow)
 - [x] Role system (Observer, Plotter, Operator, Admin)
 - [x] User presence indicators
 - [x] Message claiming / dispatch queue
+- [x] Admin-approved access requests with real-time WebSocket approval/denial
 - [x] Local annotations (non-transmitting map markers)
 - [x] Shared annotation sync across all browsers
 - [x] Activity log with user attribution
@@ -548,6 +552,7 @@ Features specifically for emergency communications deployments.
 - [x] Weather station dashboard
 - [x] Telemetry display and graphing
 - [x] Moving object enhancements (direction arrows, track highlighting, dead reckoning)
+- [x] Checkpoint & event progress tracking (linear event lead/sweep tracking)
 - [ ] BLE KISS transport
 - [ ] DF / direction finding overlay
 - [ ] TAK/ATAK CoT bridge
