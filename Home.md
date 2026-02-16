@@ -180,7 +180,9 @@ Every connected browser receives real-time updates via WebSocket. When any clien
 
 ### Roles
 
-Authentication uses an admin-approved invite flow designed for field use. No accounts or passwords. The first user to connect automatically becomes Admin. Subsequent users enter their display name and wait for an admin to approve their access request with a role assignment. Approval and denial happen in real-time via WebSocket — the requesting user's browser updates instantly. Returning users whose sessions expired within a configurable reconnect window (default 4 hours) are auto-approved at their previous role when they reconnect with their saved token.
+Authentication uses an admin-approved invite flow designed for field use — no accounts, no passwords, no PINs. The first user to connect automatically becomes Admin. Subsequent users enter their display name and wait for an admin to approve their access request with a role assignment. Approval and denial happen in real-time via WebSocket — the requesting user's browser updates instantly. Returning users whose sessions expired within a configurable reconnect window (default 4 hours) are auto-approved at their previous role when they reconnect with their saved token.
+
+This zero-friction model replaced PIN-based auth in early 2025, making Nymeria instantly deployable in the field with no pre-configuration required.
 
 | Role | Map View | Annotations | APRS Objects | Messages | Config | Approve Users |
 |---|---|---|---|---|---|---|
@@ -384,7 +386,11 @@ logging:
 
 ## Current Status
 
-**Phases 1–4 are complete. Phase 5 is in progress.** Nymeria is a full-featured, multi-user APRS client with RF station capability and emergency communications support. It connects to APRS-IS, Direwolf via KISS TCP, and hardware TNCs via serial KISS — supporting simultaneous dual-transport operation with automatic deduplication. Multiple operators can share a single station with role-based access control, message claiming for dispatch coordination, local annotations for shared situational awareness, a complete activity log, and a Net Control Dashboard for managing formal APRS nets. Phase 5 adds weather station dashboard, telemetry graphing, and moving object enhancements.
+**Phases 1–4 are complete. Phase 5 is substantially complete.** Nymeria is a production-ready, multi-user APRS client with full RF station capability and comprehensive emergency communications features. It connects to APRS-IS, Direwolf via KISS TCP, and hardware TNCs via serial KISS — supporting simultaneous dual-transport operation with automatic deduplication.
+
+Multiple operators share a single station with admin-approved role-based access (no accounts, no passwords), message claiming for dispatch coordination, and real-time activity logging. The Net Control Dashboard provides complete net lifecycle management: operator roster with smart status tracking, mission assignment, roll call, timeline logging, NCS transfer, and an NCS command palette for single-keystroke high-tempo operations. Annotations provide unified geographic markup (14 categories, net-scoping, GPX/KML import, APRS object bridge), while the situation board surfaces actionable intelligence (missing/stale/emergency operators) without hunting through tabs.
+
+Phase 5 advances include weather dashboard, telemetry graphing, moving object enhancements (direction arrows, dead reckoning, track highlighting), checkpoint progress tracking for linear events, direction finding overlay, packet inspector, first-run setup wizard, APRS-IS filter builder, hot-reload config, map overlay controls, and station traffic categorization. The UI is fully responsive (desktop + mobile) with a unified map-centric command-and-control interface.
 
 ### What Works Today
 
@@ -456,16 +462,24 @@ logging:
 - **Net-scoped annotations / location management** — Annotations extended with net association (`netId`), compact labels (`shortName`), and sort ordering (`sortOrder`). 6 new event-oriented categories: aid station, staging area, shelter, parking, start, finish — each with planned/active/closed lifecycle. Net-scoped annotations auto-transition to terminal status when their net closes. GPX/KML waypoint import creates net-scoped annotations from standard geo files. Copy annotations between nets for recurring events. Event templates (Bike Event, Marathon, Field Day, etc.) bulk-create themed annotation sets. Location Manager tab in Net Control panel provides full CRUD, drag-to-reorder, place-on-map, and fly-to. Net location annotations render as labeled color-coded pins on the map with dashed route line connecting sorted waypoints. Schema v16 migration consolidated the former location preset system into annotations — single unified geographic markup system
 - **APRS Object bridge** — Promote point annotations to RF-transmitted APRS objects. Category-to-symbol mapping (incident→emergency, resource→cross, checkpoint→digipeater, etc.). Object name truncated to 9 chars per APRS spec. Transmit/stop API with pulsing TX indicator in UI. Activity logging for transmit events
 - **Pinned key stations** — Persistent chip strip above the roster for NCS quick-access to critical operators (medical lead, sweep, SAG coordinator). Each chip shows status color dot, callsign, tactical call, and last-heard age with staleness coloring. Click to scroll to operator card, drag to reorder. Pin/unpin via operator card overflow menu or command palette (P key shortcut). Maximum 8 pinned stations per net. Stale chips (>20min) get amber border, missing/emergency chips pulse red. Auto-unpin on checkout. Persisted per-net in SQLite (schema v17), synced via WebSocket. Mobile: horizontal scrollable chip strip. REST API: POST/DELETE `/api/nets/{id}/pin/{callsign}`, PUT `/api/nets/{id}/pins` for reorder
+- **Situation board** — Consolidated attention view highlighting items needing NCS action: missing operators, stale check-ins (>20min), emergency/welfare traffic, active missions with assigned operators, missed roll calls. Surfaces actionable intelligence without requiring NCS to hunt through tabs. Auto-updates in real-time via WebSocket. Always visible as the first panel when a net is active
+- **Agency summary dashboard** — Multi-net overview for served agencies showing aggregate statistics across all nets: total operators checked in, active missions, emergency/welfare traffic count, and per-net breakdowns. Designed for EOC/ICP displays where agency leadership needs operational awareness without drill-down detail. Public read-only endpoint (no auth required) for display screens
 - **ICS-309 Communications Log** — Automatic ICS-309 form generation from APRS message traffic. Backend builds structured report from message engine data filtered by time range. Net session auto-populates header fields (incident name, operational period, NCS callsign). Full-page print-optimized layout via `@media print` CSS — users print to PDF with Ctrl+P. CSV export with ICS-309 metadata header block. Accessible from Net Control panel header (document icon button). Editable header fields (incident name, date range, operator name, station ID) with live table refresh. REST API: GET `/api/ics309` (JSON), GET `/api/ics309/export` (CSV download) with `netId`, `from`, `to`, `incidentName`, `operatorName`, `stationId` query parameters
 - **Offline map tile caching** — File-based tile cache with Go proxy endpoint (`GET /tiles/{z}/{x}/{y}`). Map loads tiles through local server instead of directly from OSM. Cache miss → fetch from upstream, save to disk, return. Rate-limited to 2 req/sec for OSM tile usage policy compliance. Pre-cache UI in Transport panel: collapsible "Offline Tiles" section with cache stats (tile count, disk usage), zoom range selector (min/max), tile count estimator, and "Cache View" button with real-time WebSocket progress bar. Configurable via `tile_cache` YAML section (enabled by default, customizable data dir, tile URL, max zoom). Critical for field deployments with limited or no internet connectivity
 
 #### Phase 5 — Advanced (In Progress)
-- **Weather station dashboard** — Weather data parsed from APRS weather packets and displayed in station detail panel. Dedicated weather panel with historical charts (temperature, wind, pressure, humidity, rain). Weather map overlay showing current conditions at weather station locations. Weather readings persisted in SQLite with configurable retention and purge. Metric/imperial unit toggle
+- **Weather station dashboard** — Weather data parsed from APRS weather packets and displayed in station detail panel. Dedicated weather panel with historical charts (temperature, wind, pressure, humidity, rain). Weather map overlay showing current conditions at weather station locations with staleness color coding (fresh/amber/stale). Weather readings persisted in SQLite with configurable retention and purge. Metric/imperial unit toggle
 - **Telemetry display & graphing** — PARM/UNIT/EQNS/BITS metadata parsing from APRS telemetry definition packets. Telemetry data panel with multi-channel analog/digital charts. Equation coefficients applied for calibrated values. Telemetry readings persisted in SQLite with purge support
 - **Moving object enhancements** — TrackPoint extended with speed/course per point (SQLite v18 schema). Direction arrows on moving station markers — small rotated SVG triangle indicating heading, visible when speed > 1 km/h. Track highlighting on hover (thicker, solid, brighter polyline) with persistent highlight for selected station. Dead reckoning projection cone for moving stations 1–15 minutes after last report — semi-transparent polygon widens from ±5° to ±30° uncertainty with linearly decaying opacity, updated every 30 seconds client-side. Station detail track tab shows speed and course per track point
 - **Unified map-centric UI** — Single-page command-and-control interface with the map always visible. Desktop: floating toolbar + slide-in right panel (380px). Mobile: floating action buttons + draggable bottom sheet with peek/half/full snap points and velocity-based flick gestures
-- **Situation board** — Net control consolidated attention view highlighting items needing NCS action: missing operators, stale check-ins, emergency/welfare traffic, active missions with assigned operators, missed roll calls
 - **Checkpoint & event progress tracking** — For linear events (bike rides, parades, convoys), tracks where the front and back of the event are. Checkpoint annotations get sequence metadata, passage recording (label, direction, time), and progress computation. Route progress bar in the situation board shows checkpoint dots color-coded by status with tracked elements (lead, sweep, etc.) positioned along the route. Command palette supports `cpN label` syntax for rapid passage logging. LocationManager auto-assigns sequence numbers and provides inline checkpoint meta editing. Passages recorded as timeline events for full history. Real-time WebSocket updates for all checkpoint state changes
+- **Direction finding overlay** — Parse and display DF reports (bearing + signal strength) from APRS packets. Visual bearing lines on map with signal quality indicators. Multiple DF reports triangulate to show probable transmitter location. Supports both Course/Speed/Bearing format and DF-specific packet types
+- **Packet inspector** — Raw packet view and protocol inspector for debugging and learning. See decoded packet structure, hexdump of binary frames, parse tree for complex formats. Filter by packet type, callsign, or content. Export capability for offline analysis. Critical tool for troubleshooting APRS issues in the field
+- **First-run setup wizard** — On initial launch with no config file, presents a guided setup flow: enter callsign, choose APRS-IS or RF mode, configure transport settings, test connection. Generates nymeria.yaml automatically. Reduces barrier to entry for new users from "read config docs" to "answer 3 questions"
+- **APRS-IS filter builder** — Visual rule editor for constructing APRS-IS server-side filters. Point-and-click to add range circles, prefix filters, budlist, object filters, etc. Shows live preview of generated filter string. Validates before saving. Makes the complex APRS-IS filter syntax accessible to operators unfamiliar with the raw text format
+- **Hot-reload config** — Config file changes detected and applied without service restart. Watches nymeria.yaml for modifications, validates changes, applies to running instance. Transport reconnections handled gracefully. Critical for field deployments where restarting would drop net state
+- **Map overlay palette** — Toggle controls for map display options: station age filtering (show all / last hour / last 6h / last 24h), track display on/off, dead reckoning cone on/off, weather overlay on/off, net control overlays (operator halos, mission flags, assignment lines). Persistent per-user preference. Reduces visual clutter for focused operational views
+- **Station categories & traffic controls** — Operators categorized by traffic priority (routine/priority/welfare/emergency) with color-coded badges and smart sorting in roster views. Compact card layout option for high-density displays. Quick-filter chips to show only specific traffic types. Surfaces high-priority traffic instantly during activations
 
 ### Running Nymeria
 
@@ -546,6 +560,13 @@ Features specifically for emergency communications deployments.
 - [x] APRS Object bridge (transmit annotations as RF objects)
 - [x] Pinned key stations (persistent chip strip for quick NCS access to critical operators)
 - [x] NCS command palette (single-input command interface for high-tempo net operations — status, notes, missions, locations, checkout)
+- [x] Situation board (consolidated attention view for NCS — missing/stale/emergency operators at a glance)
+- [x] Agency summary dashboard (multi-net aggregate view for served agencies and EOC displays)
+- [x] First-run setup wizard (guided config generation for zero-friction onboarding)
+- [x] APRS-IS filter builder (visual rule editor for complex server-side filter syntax)
+- [x] Hot-reload config changes (apply nymeria.yaml edits without restart)
+- [x] Map overlay controls (station age filter, track/DR/weather toggles, persistent preferences)
+- [x] Station categories & traffic controls (priority-based operator sorting and filtering)
 
 ### Phase 5 — Advanced / Future
 
@@ -553,13 +574,13 @@ Features specifically for emergency communications deployments.
 - [x] Telemetry display and graphing
 - [x] Moving object enhancements (direction arrows, track highlighting, dead reckoning)
 - [x] Checkpoint & event progress tracking (linear event lead/sweep tracking)
-- [ ] BLE KISS transport
-- [ ] DF / direction finding overlay
-- [ ] TAK/ATAK CoT bridge
-- [ ] Raw packet view / protocol inspector
-- [ ] Plugin / extension system
+- [x] DF / direction finding overlay (bearing lines, triangulation, signal strength)
+- [x] Raw packet view / protocol inspector (decode, hexdump, parse tree, export)
 - [x] Mobile-optimized responsive UI
-- [ ] Map layer controls (weather, terrain, topo)
+- [ ] BLE KISS transport
+- [ ] TAK/ATAK CoT bridge
+- [ ] Plugin / extension system
+- [ ] Map layer controls (terrain, topo, satellite imagery)
 
 ---
 
