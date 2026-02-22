@@ -111,7 +111,7 @@
 <body>
 
 <h1>&#x1F43A; Nymeria APRS Symbol Set</h1>
-<p class="subtitle">AI-generated SVG icons for the APRS protocol &mdash; proof of concept</p>
+<p class="subtitle">SVG symbol set for the APRS protocol</p>
 
 <h2>Symbol Catalog &mdash; Multi-Size Preview</h2>
 <p class="desc">Each symbol shown at 24px (typical map pin), 32px, 48px (default), and 64px.</p>
