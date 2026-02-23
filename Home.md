@@ -40,7 +40,7 @@ A single binary with the UI embedded. Download it, run it, open a browser. No Ja
 
 ### Handles the complexity so operators don't have to
 
-APRS is a complicated protocol with decades of accumulated quirks. Nymeria should abstract that complexity behind a clean interface while still exposing full control for power users. A new ham should be able to connect to APRS-IS and see stations on a map in under a minute. An experienced operator should be able to configure digipeater paths, craft custom objects, and manage message retry behavior.
+APRS is a complicated protocol with decades of accumulated quirks. Nymeria abstracts that complexity behind a clean interface while still exposing full control for power users. A new ham can connect to APRS-IS and see stations on a map in under a minute. An experienced operator can configure custom objects, manage message retry behavior, and run full net control operations.
 
 ---
 
@@ -52,8 +52,8 @@ APRS is a complicated protocol with decades of accumulated quirks. Nymeria shoul
 │                                                          │
 │  ┌─────────┐ ┌──────────┐ ┌──────────┐ ┌─────────────┐  │
 │  │   Map   │ │ Station  │ │ Messages │ │  Objects /   │  │
-│  │ (Leaflet│ │  List /  │ │  / Chat  │ │ Annotations  │  │
-│  │ MapLibre)│ │  Detail  │ │          │ │              │  │
+│  │(Leaflet)│ │  List /  │ │  / Chat  │ │ Annotations  │  │
+│  │         │ │  Detail  │ │          │ │              │  │
 │  └─────────┘ └──────────┘ └──────────┘ └─────────────┘  │
 │  ┌──────────────────────────────────────────────────┐    │
 │  │  Net Control Dashboard (Roster/Missions/Timeline) │    │
@@ -141,15 +141,9 @@ Connects directly to APRS-IS servers (typically `noam.aprs2.net:14580` or region
 
 This transport works with no radio hardware at all. It also supports the APRS-IS filter system for limiting the firehose to a geographic area, specific stations, or other criteria.
 
-APRS-IS also supports WebSocket connections, which could enable a future browser-only mode where the Svelte UI connects to APRS-IS directly without the Go backend — but this is a stretch goal.
+#### Serial KISS
 
-#### Serial / Bluetooth KISS
-
-Speaks KISS protocol directly to hardware TNCs over serial ports (USB-serial, RS-232) or Bluetooth serial (SPP). This supports devices like the Mobilinkd TNC3/TNC4, Digirig, NinoTNC, and traditional hardware TNCs in KISS mode.
-
-BLE KISS support (per the [OH7LZB BLE-KISS spec](https://github.com/hessu/aprs-specs/blob/master/BLE-KISS-API.md)) is a future goal, primarily useful if Nymeria ever runs on mobile platforms.
-
-This transport allows Nymeria to operate as a complete APRS client without Direwolf.
+Speaks KISS protocol directly to hardware TNCs over serial ports (USB-serial, RS-232). This supports devices like the Mobilinkd TNC3/TNC4, Digirig, NinoTNC, and traditional hardware TNCs in KISS mode. This transport allows Nymeria to operate as a complete APRS client without Direwolf.
 
 ### Deployment Scenarios
 
@@ -197,7 +191,7 @@ All read-only API endpoints (stations, messages, annotations, etc.) require at l
 
 When an inbound APRS message arrives, all operators see it. An operator "claims" a conversation thread to indicate they're handling it. Other operators can see the claim and the response being composed. This prevents duplicate replies from a shared station.
 
-The UI should make claim status immediately visible — think dispatch board, not email inbox.
+Claim status is immediately visible to all operators — the conversation list shows who has claimed each thread.
 
 ### Annotations vs APRS Objects
 
@@ -214,7 +208,7 @@ Both annotations and APRS objects support points, lines, and areas on the map.
 
 ### Packet Types
 
-Nymeria must parse and display all standard APRS packet types:
+Nymeria parses and displays all standard APRS packet types:
 
 - **Position reports** — lat/lon with symbol, with or without timestamp, with or without messaging capability
 - **Compressed position** — Base91 encoded, more compact
@@ -231,17 +225,16 @@ Nymeria must parse and display all standard APRS packet types:
 
 ### APRS Symbol Table
 
-APRS uses a two-character symbol system: a table selector (`/` for primary, `\` for alternate) and a symbol character (printable ASCII). This yields ~188 base symbols, plus overlay characters (0-9, A-Z) that modify alternate table symbols.
-
-The existing symbol bitmap sets are from the 1990s. Nymeria should ship with a clean, modern, high-DPI icon set — ideally SVG — covering the full symbol table. This is a significant differentiator and a standalone contribution to the APRS community.
+APRS uses a two-character symbol system: a table selector (`/` for primary, `\` for alternate) and a symbol character (printable ASCII). This yields ~188 base symbols, plus overlay characters (0-9, A-Z) that modify alternate table symbols. Nymeria currently uses color-coded Lucide icons for ~50 common primary and alternate table symbols, with a fallback for unrecognized codes.
 
 ### Map Features
 
-- **Station position and tracks** — Show current position and historical track. Distinguish RF-heard from APRS-IS-only stations visually.
-- **Objects and Items** — Points, lines, areas, circles, DF bearings. All rendered on the map with proper APRS symbology.
-- **Weather overlay** — Weather stations displayed with current conditions.
-- **Range rings and coverage** — Useful for planning digipeater and IGate coverage.
-- **Offline tile support** — Pre-cached OpenStreetMap tiles for field deployment with no internet. Critical for emcomm.
+- **Station position and tracks** — Current position and historical track with RF-heard vs APRS-IS-only visual distinction
+- **Objects and Items** — Points, lines, areas rendered on the map
+- **Weather overlay** — Weather stations displayed with current conditions and staleness color coding
+- **Direction finding overlay** — DF bearing lines with signal strength and triangulation
+- **Dead reckoning** — Projection cones for moving stations showing estimated position with uncertainty
+- **Offline tile support** — Pre-cached OpenStreetMap tiles for field deployment with no internet. Rate-limited tile fetching for OSM policy compliance
 
 ---
 
@@ -259,9 +252,7 @@ Every action in Nymeria is logged with a timestamp, the user who initiated it (i
 
 ### ICS-309 Generation
 
-The ICS-309 Communications Log is a standard FEMA/ICS form used during emergency activations. Every served agency expects one. Most operators fill these out by hand, and they're always incomplete.
-
-Nymeria can generate ICS-309 forms automatically from its activity log, covering the time period of an activation. This alone would make it invaluable to ARES/RACES groups. Export as PDF or CSV.
+The ICS-309 Communications Log is a standard FEMA/ICS form used during emergency activations. Nymeria generates ICS-309 forms automatically from its message traffic, covering the time period of an activation. Net session data auto-populates header fields. Export via print-to-PDF (Ctrl+P) or CSV download.
 
 ---
 
@@ -271,116 +262,39 @@ Nymeria can generate ICS-309 forms automatically from its activity log, covering
 
 - Single compiled binary, cross-platform (Windows, Mac, Linux, ARM/Pi)
 - Excellent concurrency model for managing multiple transports and WebSocket connections
-- `embed` package to bundle the compiled Svelte UI into the binary
-- Strong serial port libraries for hardware TNC support
-- Existing Go APRS libraries (`github.com/ebarkie/aprs`) as a starting point for KISS and APRS-IS, though a more comprehensive parser will likely be needed
+- `embed` package bundles the compiled Svelte UI into the binary
+- Serial port support via `go.bug.st/serial`
+- Pure-Go SQLite via `modernc.org/sqlite` (no CGO required)
 
-### Frontend: Svelte
+### Frontend: SvelteKit 5
 
-- Compiled to static assets, embedded in the Go binary
-- Reactive, minimal overhead — important for running on low-powered devices (Pi, tablets)
+- Compiled to static assets via adapter-static, embedded in the Go binary
+- Reactive, minimal overhead — runs well on low-powered devices (Pi, tablets)
 - WebSocket connection to backend for real-time updates
-- Map rendering via Leaflet or MapLibre GL with OpenStreetMap tiles
+- Map rendering via Leaflet with OpenStreetMap tiles
 
 ### Data Storage
 
 - In-memory primary store for real-time station state
-- SQLite for persistent storage: activity logs, configuration, cached station data, message history
-- SQLite is single-file, zero-config, embedded — fits the single-binary philosophy
+- SQLite for persistent storage: activity logs, station data, message history, net control, annotations
+- Single-file, zero-config, embedded — fits the single-binary philosophy
 
 ### Deployment Options
 
 **Single binary (recommended for most users):**
 ```
-$ ./nymeria
-Nymeria v0.1.0 listening on http://localhost:8080
+$ ./nymeria --listen :8080
 ```
 
 **Docker Compose (full RF station with Direwolf):**
-```yaml
-services:
-  direwolf:
-    image: nymeria/direwolf
-    devices:
-      - /dev/snd:/dev/snd
-    volumes:
-      - ./direwolf.conf:/etc/direwolf.conf
-    ports:
-      - "8001:8001"
-    restart: unless-stopped
 
-  nymeria:
-    image: nymeria/nymeria
-    ports:
-      - "8080:8080"
-    volumes:
-      - ./nymeria.yaml:/etc/nymeria.yaml
-      - nymeria-data:/data
-    depends_on:
-      - direwolf
-    restart: unless-stopped
-
-volumes:
-  nymeria-data:
-```
-
-**Headless mode (no UI, IGate/digi only):**
-```
-$ ./nymeria --headless --config nymeria.yaml
-```
+See `docker/` directory for production-ready `docker-compose.yml` with Direwolf, soundcard passthrough, and example configs. Works on amd64 and arm64.
 
 ---
 
 ## Configuration
 
-YAML configuration file. Sensible defaults for everything — the minimal config is just your callsign.
-
-```yaml
-# Minimal config
-station:
-  callsign: N0CALL-5
-  lat: 35.9285
-  lon: -84.3110
-  symbol: "/-"  # House
-  # Pre-configured tactical aliases (optional)
-  tactical_aliases:
-    W4ABC-9: SHELTER-1
-    N5XYZ: NET-CTRL
-    KD0ABC-5: EOC
-
-# Transports
-transports:
-  aprs_is:
-    enabled: true
-    server: noam.aprs2.net:14580
-    filter: "r/35.93/-84.31/100"  # 100km radius
-
-  kiss_tcp:
-    enabled: false
-    host: localhost
-    port: 8001
-
-  serial_kiss:
-    enabled: false
-    port: /dev/ttyUSB0
-    baud: 9600
-
-# Server
-server:
-  listen: ":8080"
-  # reconnect_window: 4h  # How long expired sessions allow auto-reconnection
-
-# Beaconing
-beacon:
-  enabled: true
-  interval: 600  # seconds
-  comment: "Nymeria APRS Client"
-
-# Logging
-logging:
-  database: nymeria.db
-  retention: 30d
-```
+YAML configuration file. Sensible defaults for everything — the minimal config is just your callsign. See `nymeria.example.yaml` for the full reference. On first launch with no config file, a setup wizard walks you through the basics.
 
 ---
 
@@ -499,135 +413,36 @@ make build
 
 ---
 
-## Development Roadmap
-
-### Phase 1 — Core Client (Useful Immediately) :white_check_mark:
-
-The goal is a working APRS client that anyone can download and use in minutes with no radio hardware.
-
-- [x] Go project structure with transport interface
-- [x] APRS-IS transport (connect, authenticate, filter, send/receive)
-- [x] APRS packet parser (position, Mic-E, compressed, messages, objects, weather, status)
-- [x] Station tracker (in-memory store, deduplication, track history)
-- [x] Message engine (send, receive, ack/retry state machine)
-- [x] REST API and WebSocket feed
-- [x] Svelte UI: map with station positions and tracks
-- [x] Svelte UI: station list and detail panel
-- [x] Svelte UI: message compose and conversation view
-- [x] APRS symbol icon set (modern SVG, full table coverage)
-- [x] Single binary build with embedded UI
-- [x] YAML configuration
-- [x] SQLite activity log
-
-### Phase 2 — RF Integration :white_check_mark:
-
-Full RF station capability via Direwolf and hardware TNCs.
-
-- [x] KISS TCP transport (Direwolf)
-- [x] Serial KISS transport (hardware TNCs)
-- [x] Beaconing (own position, smart beaconing)
-- [x] Object and item creation and transmission
-- [x] Dual transport operation (RF + APRS-IS simultaneously, dedup)
-- [x] Docker Compose deployment with Direwolf
-- [x] Transport status monitoring in UI
-
-### Phase 3 — Multi-User :white_check_mark:
-
-Shared operational picture for emcomm and event support.
-
-- [x] Multi-user session management (admin-approved invite flow)
-- [x] Role system (Observer, Plotter, Operator, Admin)
-- [x] User presence indicators
-- [x] Message claiming / dispatch queue
-- [x] Admin-approved access requests with real-time WebSocket approval/denial
-- [x] Local annotations (non-transmitting map markers)
-- [x] Shared annotation sync across all browsers
-- [x] Activity log with user attribution
-
-### Phase 4 — Emcomm Features :white_check_mark:
-
-Features specifically for emergency communications deployments.
-
-- [x] ICS-309 Communications Log generation (print-to-PDF/CSV)
-- [x] Offline map tile caching / pre-loading
-- [x] ~~Headless mode for IGate/digi deployments~~ (wontfix — Direwolf serves this role)
-- [x] Tactical callsign support (global alias table, config/UI/APRS assignment, net auto-populate)
-- [x] Bulletin board display
-- [x] Net check-in tracking (Net Control Dashboard)
-- [x] Mission-aware annotations (categories, statuses, priorities, operations)
-- [x] Annotation templates (15 builtin across event/SAR/disaster packs)
-- [x] Annotation ↔ mission bridge (bidirectional status sync)
-- [x] APRS Object bridge (transmit annotations as RF objects)
-- [x] Pinned key stations (persistent chip strip for quick NCS access to critical operators)
-- [x] NCS command palette (single-input command interface for high-tempo net operations — status, notes, missions, locations, checkout)
-- [x] Situation board (consolidated attention view for NCS — missing/stale/emergency operators at a glance)
-- [x] Agency summary dashboard (multi-net aggregate view for served agencies and EOC displays)
-- [x] First-run setup wizard (guided config generation for zero-friction onboarding)
-- [x] APRS-IS filter builder (visual rule editor for complex server-side filter syntax)
-- [x] Hot-reload config changes (apply nymeria.yaml edits without restart)
-- [x] Map overlay controls (station age filter, track/DR/weather toggles, persistent preferences)
-- [x] Station categories & traffic controls (priority-based operator sorting and filtering)
-
-### Phase 5 — Advanced / Future
-
-- [x] Weather station dashboard
-- [x] Telemetry display and graphing
-- [x] Moving object enhancements (direction arrows, track highlighting, dead reckoning)
-- [x] Checkpoint & event progress tracking (linear event lead/sweep tracking)
-- [x] DF / direction finding overlay (bearing lines, triangulation, signal strength)
-- [x] Raw packet view / protocol inspector (decode, hexdump, parse tree, export)
-- [x] Mobile-optimized responsive UI
-- [ ] BLE KISS transport
-- [ ] TAK/ATAK CoT bridge
-- [ ] Plugin / extension system
-- [ ] Map layer controls (terrain, topo, satellite imagery)
-
----
-
-## Prior Art and References
+## References
 
 ### APRS Protocol
 
 - [APRS Protocol Specification 1.0.1 (APRS101.PDF)](https://www.aprs.org/doc/APRS101.PDF)
 - [APRS 1.2 Draft Specification](https://github.com/wb2osz/aprsspec)
-- [Understanding APRS Packets](https://github.com/wb2osz/aprsspec)
 - [APRS-IS Connecting Specification](http://www.aprs-is.net/connecting.aspx)
 - [APRS-IS Filter Specification](http://www.aprs-is.net/javAPRSFilter.aspx)
 - [APRS Symbol Table](http://www.aprs.org/symbols.html)
 
-### Interfaces
+### Related Projects
 
-- [KISS Protocol](https://en.wikipedia.org/wiki/KISS_(TNC))
-- [BLE-KISS Specification (OH7LZB)](https://github.com/hessu/aprs-specs/blob/master/BLE-KISS-API.md)
 - [Dire Wolf](https://github.com/wb2osz/direwolf) — Software TNC / modem
 - [Mobilinkd TNC](http://www.mobilinkd.com/) — Bluetooth hardware TNC
-
-### Existing Go Libraries
-
-- [github.com/ebarkie/aprs](https://pkg.go.dev/github.com/ebarkie/aprs) — APRS frame parsing, KISS, APRS-IS send/receive
-
-### Existing APRS Clients (reference)
-
-- [YAAC](https://www.ka2ddo.org/ka2ddo/YAAC.html) — Java, cross-platform, most actively maintained
-- [APRSISCE/32](http://aprsisce.wikidot.com/) — Windows, full featured
-- [Xastir](https://xastir.org/) — Linux, powerful but complex
-- [PinPoint APRS](https://pinpointaprs.com/) — Lightweight, cross-platform
-- [aprs.fi](https://aprs.fi) — Web and iOS, monitoring focused
 
 ---
 
 ## Contributing
 
-This project is in the design and early development phase. If you're interested in contributing — especially in these areas — please reach out:
+Contributions are welcome. Areas where help is especially appreciated:
 
-- **APRS protocol expertise** — Help ensure comprehensive packet parsing
-- **Modern APRS symbol art** — SVG icon set for the full APRS symbol table
-- **Emcomm operators** — Real-world requirements for field deployment
-- **Frontend developers** — Svelte + map integration
-- **Go developers** — Backend, transport layer, serial/BLE support
+- **APRS symbol art** — SVG icon set for the full APRS symbol table
+- **Emcomm operators** — Real-world field deployment testing and feedback
+- **Frontend developers** — Svelte + Leaflet map integration
+- **Go developers** — Backend, transport layer, serial support
+
+See the [GitHub issues](https://github.com/longjos/Nymeria/issues) for current work items.
 
 ---
 
 ## License
 
-TBD — Considering MIT or Apache 2.0 for maximum adoption in the ham radio community.
+MIT
