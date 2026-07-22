@@ -298,7 +298,7 @@ See `docker/` directory for production-ready `docker-compose.yml` with Direwolf,
 
 The Windows desktop build wraps the same Nymeria server and embedded web UI in a native window using Wails v3 and WebView2. The full web UI — including live `/ws` updates — is served from `127.0.0.1` inside the process; the webview loads that local server rather than intercepting assets.
 
-**Requirements:** Windows 10/11 with the WebView2 runtime (preinstalled on Windows 11 and most Windows 10 systems).
+**Requirements:** Windows 10/11. The built-in window uses the WebView2 runtime (preinstalled on Windows 11 and most Windows 10 systems). If WebView2 is not installed, the app automatically falls back to **browser mode**: it keeps running in the system tray, serves the UI at its local address, and opens your default browser — the tray menu offers "Open in Browser" and launching the exe again re-opens the UI.
 
 **Data location:** `%APPDATA%\Nymeria` — config (`nymeria.yaml`), database (`nymeria.db`), and map tiles (`tiles/`).
 
