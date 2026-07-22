@@ -286,9 +286,27 @@ The ICS-309 Communications Log is a standard FEMA/ICS form used during emergency
 $ ./nymeria --listen :8080
 ```
 
+**Windows desktop app:** Download `Nymeria-desktop-windows-amd64.exe` from Releases — same server and UI in a native window with tray support (see [Desktop App (Windows)](#desktop-app-windows)).
+
 **Docker Compose (full RF station with Direwolf):**
 
 See `docker/` directory for production-ready `docker-compose.yml` with Direwolf, soundcard passthrough, and example configs. Works on amd64 and arm64.
+
+---
+
+## Desktop App (Windows)
+
+The Windows desktop build wraps the same Nymeria server and embedded web UI in a native window using Wails v3 and WebView2. The full web UI — including live `/ws` updates — is served from `127.0.0.1` inside the process; the webview loads that local server rather than intercepting assets.
+
+**Requirements:** Windows 10/11 with the WebView2 runtime (preinstalled on Windows 11 and most Windows 10 systems).
+
+**Data location:** `%APPDATA%\Nymeria` — config (`nymeria.yaml`), database (`nymeria.db`), and map tiles (`tiles/`).
+
+**LAN access:** Default listen is localhost-only. Set `server.listen: "0.0.0.0:8080"` in the config to let phones and laptops on the LAN open the UI in a browser.
+
+**Tray behavior:** Closing the window hides the app to the system tray; choose Quit from the tray menu to stop the server.
+
+Headless binaries and Docker remain fully supported and unchanged. A one-click installer is planned; the current release artifact is the standalone exe `Nymeria-desktop-windows-amd64.exe`.
 
 ---
 
@@ -395,6 +413,7 @@ Phase 5 advances include weather dashboard, telemetry graphing, moving object en
 - **Hot-reload config** — Config file changes detected and applied without service restart. Watches nymeria.yaml for modifications, validates changes, applies to running instance. Transport reconnections handled gracefully. Critical for field deployments where restarting would drop net state
 - **Map overlay palette** — Toggle controls for map display options: station age filtering (show all / last hour / last 6h / last 24h), track display on/off, dead reckoning cone on/off, weather overlay on/off, net control overlays (operator halos, mission flags, assignment lines). Persistent per-user preference. Reduces visual clutter for focused operational views
 - **Station categories & traffic controls** — Operators categorized by traffic priority (routine/priority/welfare/emergency) with color-coded badges and smart sorting in roster views. Compact card layout option for high-density displays. Quick-filter chips to show only specific traffic types. Surfaces high-priority traffic instantly during activations
+- **Windows desktop app (Wails v3 shell)** — Cross-compiled GUI executable (`Nymeria-desktop-windows-amd64.exe`) that runs the same embedded server and UI in a native WebView2 window with system tray support
 
 ### Running Nymeria
 
