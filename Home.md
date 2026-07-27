@@ -193,6 +193,12 @@ When an inbound APRS message arrives, all operators see it. An operator "claims"
 
 Claim status is immediately visible to all operators — the conversation list shows who has claimed each thread.
 
+### Read State
+
+Unread counts are shared, not per-operator. Each conversation carries a single read marker on the server; an inbound message counts as unread only while it is newer than that marker. Opening a thread advances the marker, which clears the badge for **every** connected browser at once.
+
+This matches the claiming model: a shared station has one operational picture, so once anyone has read a message the net does not need to keep seeing it flagged. The marker is persisted, so the cleared state survives a page reload and a server restart, and it only ever moves forward — a late request from a second browser cannot resurrect already-read traffic.
+
 ### Annotations vs APRS Objects
 
 This is a critical UX distinction:
@@ -336,6 +342,7 @@ Phase 5 advances include weather dashboard, telemetry graphing, moving object en
 - **Full packet parsing** — All standard APRS types: position (compressed/uncompressed), Mic-E, messages, objects, items, weather, status, telemetry, third-party, queries. APRS 1.2 extensions: !DAO! precision, frequency-in-comment, microwave band prefixes, supersonic speed, AutoAnswer convention, weather radiation/voltage/flood fields
 - **Station tracking** — In-memory tracker with position history, deduplication (FNV64a hash, 30s window), geographic bounding box queries, prefix search, 80-minute stale timeout with background sweep
 - **Messaging** — Full state machine (pending/sent/acked/rejected/failed), retry with exponential backoff (30s initial, 2x, 5min cap, 7 retries), auto-ack inbound, conversation threading, bulletin support, dedup
+- **Unread tracking** — Each conversation carries a persistent read marker, so the unread badge clears when an operator actually reads the thread and survives reload and restart. New traffic on an already-read thread re-raises the badge. Read state is shared: clearing it on one browser clears it on every connected browser via WebSocket
 - **Real-time WebSocket feed** — Station and message events broadcast to all connected browsers via nhooyr.io/websocket
 - **REST API** — Stations (with bounds/search), messages (per-callsign), transports, health, config, beacon, objects, items
 - **APRS symbols** — Color-coded circular icon system covering ~50 common primary/alternate table symbols with fallback for unknown codes
