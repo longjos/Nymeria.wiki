@@ -133,6 +133,8 @@ type Transport interface {
 
 Connects to Direwolf's KISS TCP port (default 8001). Direwolf handles all DSP, modem, AX.25 framing, PTT control, and soundcard interfacing. Nymeria sends and receives raw KISS frames. This is the recommended path for soundcard-based RF setups.
 
+**Settings → Transports → KISS TCP** discovers TNCs: a TCP probe of `localhost:8001`, plus mDNS DNS-SD for **`_kiss-tnc._tcp`** (Direwolf 1.7+ on Linux/macOS; instance names like `Dire Wolf on radiopi`). Windows Direwolf does not advertise; pick **This computer** if it is listening locally, or enter host/port manually. Persist is still `host` + `port`. Same Quiet / KISS heard chips as serial.
+
 Direwolf also exposes an AGWPE interface (default port 8000) which provides higher-level features like monitoring decoded packets. KISS is preferred for Nymeria because it gives full control over the raw frames.
 
 #### APRS-IS Direct
@@ -143,7 +145,19 @@ This transport works with no radio hardware at all. It also supports the APRS-IS
 
 #### Serial KISS
 
-Speaks KISS protocol directly to hardware TNCs over serial ports (USB-serial, RS-232). This supports devices like the Mobilinkd TNC3/TNC4, Digirig, NinoTNC, and traditional hardware TNCs in KISS mode. This transport allows Nymeria to operate as a complete APRS client without Direwolf.
+Speaks KISS protocol directly to hardware TNCs over serial ports (USB-serial, RS-232, Bluetooth SPP). This supports Kenwood TH-D74/TH-D75 (built-in TNC in KISS), Mobilinkd TNC3/TNC4, Digirig, NinoTNC, and traditional hardware TNCs in KISS mode.
+
+**Settings → Transports** enumerates serial ports on the **Nymeria host** (not the browser). Pick a friendly name (`TH-D74 (COM5)` on Windows, `/dev/serial/by-id/…` on Linux) instead of typing a path. Baud is a select of standard rates. Device profiles fill baud and show radio-specific help.
+
+**Port open** only means the COM handle opened — KISS has no handshake. **Quiet** means no inbound KISS yet (radio not in KISS, wrong COM, or a silent frequency). **KISS heard** means at least one AX.25 frame was decoded. RX/TX on that card are Nymeria’s write/decode counts, not proof of PTT.
+
+**Kenwood TH-D74 / TH-D75**
+
+- Enter KISS with **[F][LIST]** until the display shows **KISS+1200** or **KISS+9600**. Do **not** send `KISS ON` / `RESTART` (that is D72/D710).
+- **Menu 505** is the on-air 1200/9600 rate — not the USB serial baud. USB CDC usually ignores host baud; 9600 is fine. Bluetooth SPP commonly uses 115200.
+- **Windows:** install Kenwood’s [USB CDC virtual COM driver](https://www.kenwood.com/i/products/info/amateur/thd74_vcp_e.html) **before** first plug-in — **not** Silicon Labs CP210x. Device Manager → Ports shows `TH-Dxx (COMxx)`. **Menu 980 Mass Storage removes the COM port.**
+- Bluetooth pairing can create several COM ports; only one is the KISS SPP port (`Bluetooth-Incoming-Port` is not it).
+- Linux: typically `/dev/ttyACM*` (`cdc_acm`); add the Nymeria user to `dialout` and log out. macOS: `/dev/cu.usbmodem*` (prefer `cu` over `tty`).
 
 ### Deployment Scenarios
 
@@ -152,6 +166,7 @@ Speaks KISS protocol directly to hardware TNCs over serial ports (USB-serial, RS
 | Monitor only (no radio) | APRS-IS | Computer with internet |
 | Full RF station (soundcard) | KISS TCP + APRS-IS | Computer + soundcard interface + radio |
 | Hardware TNC portable | Serial KISS | Computer/Pi + Mobilinkd/Digirig + HT |
+| Windows laptop + TH-D74 USB | Serial KISS | TH-D74/D75 in KISS, Kenwood USB CDC VCP, Settings port picker |
 | Headless IGate on Pi | KISS TCP + APRS-IS | Pi + soundcard interface + radio |
 | Emcomm field deployment | KISS TCP or Serial KISS | Pi/laptop + radio + WiFi AP |
 
@@ -333,7 +348,7 @@ YAML configuration file. Sensible defaults for everything — the minimal config
 
 ## Current Status
 
-**Phases 1–4 are complete. Phase 5 is substantially complete.** Outbound AX.25 paths for messages and beacons/objects are configurable (standard presets or custom; default `WIDE1-1,WIDE2-1`) so RF / Direwolf stations are relayed instead of going `via TCPIP*` (#85). Nymeria is a production-ready, multi-user APRS client with full RF station capability and comprehensive emergency communications features. It connects to APRS-IS, Direwolf via KISS TCP, and hardware TNCs via serial KISS — supporting simultaneous dual-transport operation with automatic deduplication.
+**Phases 1–4 are complete. Phase 5 is substantially complete.** Outbound AX.25 paths for messages and beacons/objects are configurable (standard presets or custom; default `WIDE1-1,WIDE2-1`) so RF / Direwolf stations are relayed instead of going `via TCPIP*` (#85). Settings → Transports discovers host serial ports and configures Kenwood TH-D74/D75 KISS (and other hardware TNCs) with a port picker, baud select, and device profiles — no more typing `/dev/ttyUSB0` on Windows. Nymeria is a production-ready, multi-user APRS client with full RF station capability and comprehensive emergency communications features. It connects to APRS-IS, Direwolf via KISS TCP, and hardware TNCs via serial KISS — supporting simultaneous dual-transport operation with automatic deduplication.
 
 Multiple operators share a single station with admin-approved role-based access (no accounts, no passwords), message claiming for dispatch coordination, and real-time activity logging. The Net Control Dashboard provides complete net lifecycle management: operator roster with smart status tracking, mission assignment, roll call, timeline logging, NCS transfer, and an NCS command palette for single-keystroke high-tempo operations. Annotations provide unified geographic markup (14 categories, net-scoping, GPX/KML import, APRS object bridge), while the situation board surfaces actionable intelligence (missing/stale/emergency operators) without hunting through tabs.
 
@@ -362,8 +377,8 @@ Phase 5 advances include weather dashboard, telemetry graphing, moving object en
 #### Phase 2 — RF Integration
 - **KISS protocol codec** — Full KISS framing (encode/decode/escape/unescape) and streaming frame reader for byte-level KISS protocol handling
 - **AX.25 codec** — Encode/decode AX.25 frames (address encoding with callsign left-shift, SSID byte, H-bit for has-been-digipeated, control/PID fields). Bidirectional conversion between APRSFrame and binary AX.25 format
-- **KISS TCP transport** — Connect to Direwolf (or any KISS-over-TCP TNC) on configurable host:port (default localhost:8001). Automatic reconnection with exponential backoff, KISS frame reading via stream reader, AX.25 encode/decode for send/receive
-- **Serial KISS transport** — Connect to hardware TNCs (Mobilinkd, Digirig, NinoTNC) over serial ports. Cross-platform via go.bug.st/serial. Configurable device path and baud rate. USB disconnect detection with automatic reconnection
+- **KISS TCP transport** — Connect to Direwolf (or any KISS-over-TCP TNC) on configurable host:port (default localhost:8001). Settings discovers `localhost:8001` and LAN Direwolf via `_kiss-tnc._tcp` mDNS; manual host/port remains. Automatic reconnection with exponential backoff, KISS frame reading via stream reader, AX.25 encode/decode for send/receive
+- **Serial KISS transport** — Connect to hardware TNCs (Kenwood TH-D74/D75, Mobilinkd, Digirig, NinoTNC) over serial ports. Cross-platform via go.bug.st/serial. Settings port picker enumerates host COM/`tty` devices with USB product/VID labels, standard baud select, and TNC profiles. USB disconnect detection with automatic reconnection. Status chips distinguish **Port open** (OS handle only) from **Quiet** (no KISS yet) vs **KISS heard** (decoded inbound frame); RX/TX counts update after send. KISS has no ping — inbound frames are the only liveness signal
 - **Dual transport operation** — RF and APRS-IS active simultaneously. Packet deduplication across transports using source callsign + payload hash with configurable time window (default 30s). Per-transport packet statistics (RX/TX counts)
 - **Per-transport station sources** — Each station tracks the full set of transports it was heard on (persisted across restarts, schema v20 migrates legacy data). Station roster filter chips let you isolate Internet-only vs RF-only stations. Transports accept an optional custom `name` in config (e.g. "HA2 BT TNC") used in the roster chips, transport panel, and settings. Contributed by @emuehlstein (#73)
 - **Send routing** — Send to all connected transports, or target specific transport by ID via `SendVia()`. Per-transport TX stats tracking
