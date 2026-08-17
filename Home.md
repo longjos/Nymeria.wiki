@@ -166,7 +166,7 @@ The Go backend is the single source of truth. It maintains:
 - All heard stations and their current state (position, track, symbol, last heard, source)
 - Active APRS objects and items
 - Message conversations and their state (pending, acked, failed)
-- Local annotations (map markers that don't transmit)
+- Local annotations (map markers; point annotations can be promoted to APRS objects)
 - Connected users and their roles
 - Complete activity log
 
@@ -203,10 +203,19 @@ This matches the claiming model: a shared station has one operational picture, s
 
 This is a critical UX distinction:
 
-- **Annotations** are local to Nymeria. They appear on every connected browser's map but are never transmitted over APRS. Use these for internal coordination — shelter locations, road closures, staging areas, notes.
-- **APRS Objects** are transmitted over RF and/or APRS-IS. They appear on other stations' maps. The UI must make it unmistakably clear when an action will key up the radio.
+- **Annotations** are local to Nymeria. They appear on every connected browser's map. Use them for internal coordination — shelter locations, road closures, staging areas, notes. Saving an annotation never keys the radio.
+- **APRS Objects / Items** are transmitted over RF and/or APRS-IS. They appear on other stations' maps. The UI must make it unmistakably clear when an action will key up the radio.
 
-Both annotations and APRS objects support points, lines, and areas on the map.
+**What can go over the air:** only **point** annotations can be promoted to an APRS Object (`POST /api/annotations/{id}/transmit`). The label is truncated to 9 characters and mapped to a category symbol. Line and area annotations stay on Nymeria maps.
+
+APRS itself is a point protocol for named map entities:
+
+- **Objects** (`;`) — named point, 9-character name, optional comment. This is what the annotation bridge transmits.
+- **Items** (`)`) — named point, 3–9 character name. Nymeria can create items separately; annotations always become objects.
+- **Area Objects** (APRS 1.01 Ch. 9) — a later encoding that can represent a circle, ellipse, triangle, box, or line via special comment fields. Nymeria does not implement this.
+- **Multiline** (APRS 1.2) — a comment-field polyline extension, not widely supported. Nymeria does not implement this.
+
+There is no standard APRS encoding for arbitrary GeoJSON lines or polygons. The annotation panel shows an **APRS** badge on point types (and on categories that allow a point) so operators can see at a glance what can be transmitted.
 
 ---
 
@@ -236,7 +245,7 @@ APRS uses a two-character symbol system: a table selector (`/` for primary, `\` 
 ### Map Features
 
 - **Station position and tracks** — Current position and historical track with RF-heard vs APRS-IS-only visual distinction
-- **Objects and Items** — Points, lines, areas rendered on the map
+- **Objects and Items** — Named points rendered on the map (APRS objects/items have no native line/area geometry)
 - **Weather overlay** — Weather stations displayed with current conditions and staleness color coding
 - **Direction finding overlay** — DF bearing lines with signal strength and triangulation
 - **Dead reckoning** — Projection cones for moving stations showing estimated position with uncertainty
@@ -368,7 +377,7 @@ Phase 5 advances include weather dashboard, telemetry graphing, moving object en
 - **4-tier role system** — Observer (read-only map/stations/messages), Plotter (+ annotation create/edit/delete), Operator (+ message send, object/item CRUD, beaconing, conversation claiming), Admin (+ user management, role promotion). Role enforcement via chi middleware on all API endpoints
 - **User presence** — Connected users listed in `/api/users` (tokens stripped). User menu in toolbar shows current user initial, name, role, and disconnect button. Real-time user list available to all connected browsers
 - **Message claiming / dispatch queue** — Operators claim conversation threads to indicate they're handling a reply. Claim status visible to all operators as a tag in the conversation list. Claim/release buttons with one-click operation. Prevents duplicate replies from shared stations during emcomm operations
-- **Local annotations** — Non-transmitting map markers (point, line, area) with GeoJSON geometry, labels, and styling. Stored in SQLite, synced across all connected browsers via WebSocket. Full CRUD API with plotter-level access control. Type validation ensures geometry matches annotation type
+- **Local annotations** — Map markers (point, line, area) with GeoJSON geometry, labels, and styling. Stored in SQLite, synced across all connected browsers via WebSocket. Full CRUD API with plotter-level access control. Type validation ensures geometry matches annotation type. Saving is always local; only point annotations can later be promoted to APRS objects
 - **Activity logging** — All user actions timestamped and attributed: session start/end, messages sent, objects created/killed, annotations created/deleted, beacon sends, transport events, config changes. Queryable with filters (time range, user, action type, pagination). CSV export for offline analysis. Real-time activity feed via WebSocket
 - **Auth-aware frontend** — 3-state login overlay (request form → waiting for approval → denied with retry), session store with status-derived permissions (`isApproved`, `isPending`, `isDenied`, `canPlot`, `canOperate`, `canAdmin`), pending access request badge on settings icon, PendingApprovals admin component for real-time approve/deny with role picker, user menu component, role-gated UI elements. WebSocket connects immediately after login (even while pending) for real-time approval delivery. Data stores only initialize after approval. Activity panel with live updates and CSV export button
 
@@ -400,7 +409,7 @@ Phase 5 advances include weather dashboard, telemetry graphing, moving object en
 - **Annotation ↔ mission bridge** — Bidirectional status sync between annotations and net control missions with loop guard to prevent infinite recursion. Promote annotations to missions, link missions to map annotations. Mission status changes auto-update linked annotation status and vice versa. Unlink API to detach
 - **Multi-mission UX enhancements** — Auto-unassign operators when a mission is completed (skips released operators, reverts status to available if no remaining missions, logs timeline events per operator). Link existing annotations to missions during mission creation via toggleable chip picker. Mission cards display linked annotation chips with category icons and individual unlink buttons. Annotation panel shows individual mission chips (priority color dot + title) with per-mission unlink and "Add to mission" picker for linking to open/active missions. Replaces previous aggregate "N missions / Unlink all" display with granular per-mission controls
 - **Net-scoped annotations / location management** — Annotations extended with net association (`netId`), compact labels (`shortName`), and sort ordering (`sortOrder`). 6 new event-oriented categories: aid station, staging area, shelter, parking, start, finish — each with planned/active/closed lifecycle. Net-scoped annotations auto-transition to terminal status when their net closes. GPX/KML waypoint import creates net-scoped annotations from standard geo files. Copy annotations between nets for recurring events. Event templates (Bike Event, Marathon, Field Day, etc.) bulk-create themed annotation sets. Location Manager tab in Net Control panel provides full CRUD, drag-to-reorder, place-on-map, and fly-to. Net location annotations render as labeled color-coded pins on the map with dashed route line connecting sorted waypoints. Schema v16 migration consolidated the former location preset system into annotations — single unified geographic markup system
-- **APRS Object bridge** — Promote point annotations to RF-transmitted APRS objects. Category-to-symbol mapping (incident→emergency, resource→cross, checkpoint→digipeater, etc.). Object name truncated to 9 chars per APRS spec. Transmit/stop API with pulsing TX indicator in UI. Activity logging for transmit events
+- **APRS Object bridge** — Promote point annotations to RF-transmitted APRS objects. Category-to-symbol mapping (incident→emergency, resource→cross, checkpoint→digipeater, etc.). Object name truncated to 9 chars per APRS spec. Transmit/stop API with pulsing TX indicator in UI. Activity logging for transmit events. Annotation panel shows an **APRS** badge on point geometry and on categories that allow a point; line/area types are labeled **Local**. Route and boundary categories cannot be transmitted (line-only and area-only).
 - **Pinned key stations** — Persistent chip strip above the roster for NCS quick-access to critical operators (medical lead, sweep, SAG coordinator). Each chip shows status color dot, callsign, tactical call, and last-heard age with staleness coloring. Click to scroll to operator card, drag to reorder. Pin/unpin via operator card overflow menu or command palette (P key shortcut). Maximum 8 pinned stations per net. Stale chips (>20min) get amber border, missing/emergency chips pulse red. Auto-unpin on checkout. Persisted per-net in SQLite (schema v17), synced via WebSocket. Mobile: horizontal scrollable chip strip. REST API: POST/DELETE `/api/nets/{id}/pin/{callsign}`, PUT `/api/nets/{id}/pins` for reorder
 - **Situation board** — Consolidated attention view highlighting items needing NCS action: missing operators, stale check-ins (>20min), emergency/welfare traffic, active missions with assigned operators, missed roll calls. Surfaces actionable intelligence without requiring NCS to hunt through tabs. Auto-updates in real-time via WebSocket. Always visible as the first panel when a net is active
 - **Agency summary dashboard** — Multi-net overview for served agencies showing aggregate statistics across all nets: total operators checked in, active missions, emergency/welfare traffic count, and per-net breakdowns. Designed for EOC/ICP displays where agency leadership needs operational awareness without drill-down detail. Public read-only endpoint (no auth required) for display screens
