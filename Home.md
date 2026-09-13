@@ -266,6 +266,7 @@ APRS uses a two-character symbol system: a table selector (`/` for primary, `\` 
 - **Dead reckoning** — Projection cones for moving stations showing estimated position with uncertainty
 - **Roster-only map filter** — A **Roster only** toggle in the map overlay palette hides every station that is not checked into the active net, so a busy APRS map collapses to just the people working the event. The roster includes each operator's linked tracked devices, so an operator whose position arrives from their tracker stays visible. It overrides the station age filter rather than intersecting it — a checked-in operator who has gone quiet is exactly the station net control most needs to see. The toggle is disabled with a stated reason when no net is open or the roster has nothing on the map, so a persisted setting can never blank the map on a later day.
 - **Call-sign labels** — Optional permanent labels beside station markers so operators can identify stations at a glance without clicking. Off by default to keep dense maps readable; toggled from the map overlay palette
+- **Course distance (Next Stop)** — Distance from your position to the next aid station measured **along the route line**, not as the crow flies. A pill on the map answers with no taps; long-press anywhere, or use a station's Distance button, to measure from somewhere else. Every answer is badged ROAD or DIRECT, with the badge colour repeated as the pill border, so a straight-line figure can never be read aloud as road miles. Expanding the pill gives your own mile marker, the next three stops, and how far off the line you are. Computed client-side, so it works with no cell service
 - **Offline tile support** — Pre-cached OpenStreetMap tiles for field deployment with no internet. Rate-limited tile fetching for OSM policy compliance
 
 ---
@@ -345,6 +346,22 @@ Headless binaries and Docker remain fully supported and unchanged. A one-click i
 ## Configuration
 
 YAML configuration file. Sensible defaults for everything — the minimal config is just your callsign. See `nymeria.example.yaml` for the full reference. On first launch with no config file, a setup wizard walks you through the basics.
+
+---
+
+## Releases
+
+Binaries for Windows (desktop and console), Linux x86-64/ARM64 and macOS Intel/Apple Silicon are attached to every release, with SHA-256 checksums.
+
+| Version | Title | Notes |
+|---|---|---|
+| [v0.12.0](https://github.com/longjos/Nymeria/releases/tag/v0.12.0) | How Far to the Next Rest Stop | Course distance, GPX waypoint classification, roster-only map filter |
+| [v0.11.0](https://github.com/longjos/Nymeria/releases/tag/v0.11.0) | Real Mission Assignment and a Much Quieter Map | Mission assignment unified (**schema v23**), map render performance, call-sign labels |
+| [v0.10.0](https://github.com/longjos/Nymeria/releases/tag/v0.10.0) | GPS From Your LTE Modem | ModemManager GPS source |
+| [v0.9.0](https://github.com/longjos/Nymeria/releases/tag/v0.9.0) | Live GPS, Imported Sets and Spoken Locations | Live GPS, annotation batches (**schema v22**), what3words |
+| [v0.8.0](https://github.com/longjos/Nymeria/releases/tag/v0.8.0) | Serial Port Picker and Direwolf Discovery | Serial port discovery, TNC profiles |
+
+Schema migrations run automatically on first launch and are one-way — an upgraded database cannot be read by an older build, so back up `nymeria.db` before upgrading if you want a way back.
 
 ---
 
@@ -451,6 +468,8 @@ Phase 5 advances include weather dashboard, telemetry graphing, moving object en
 - **Map overlay palette** — Toggle controls for map display options: station age filtering (show all / last hour / last 6h / last 24h), track display on/off, dead reckoning cone on/off, call-sign labels on/off, roster-only filtering, weather overlay on/off, net control overlays (operator halos, mission flags, assignment lines). Persistent per-user preference. Reduces visual clutter for focused operational views
 - **Station categories & traffic controls** — Operators categorized by traffic priority (routine/priority/welfare/emergency) with color-coded badges and smart sorting in roster views. Compact card layout option for high-density displays. Quick-filter chips to show only specific traffic types. Surfaces high-priority traffic instantly during activations
 - **Live GPS — host position source** — `internal/gps` package tracks the host machine's own position from gpsd (recommended on Linux/RPi), direct NMEA-0183 (serial or TCP), or ModemManager (GNSS inside an LTE modem, e.g. the Sierra EM7455 in a Panasonic CF-20 Toughbook — Linux only; see the [ModemManager GPS](ModemManager-GPS) wiki page), with automatic reconnect/backoff and no-fix/stale detection. Own-position marker on the map (pulsing dot + heading cone when moving, dimmed when stale, hidden entirely with no fix) with a follow toggle that pans the map to the live fix and auto-disengages on manual drag/zoom. Compact status pill shows fix quality (2D/3D), satellite count, HDOP/accuracy, and fix age. Beacons use the live fix (course/speed included) when fresher than the configured staleness window, falling back to the static station lat/lon otherwise — byte-identical beacon behavior when GPS is disabled. Finishes the previously dormant smart-beaconing feature: speed-based fast/slow beacon rate plus a turn-angle trigger, config-only for now (no Settings UI yet). REST `GET /api/gps`, WebSocket `own_position` frames, Settings → GPS section for source configuration (gpsd / NMEA / Modem)
+- **Course distance along a route** — Answers the question a rider asks on course: how much further to the next rest stop. A chainage engine projects any point onto the imported route line, accumulates distance along it, and resolves which stop is *ahead* using travel bearing rather than proximity. Runs entirely in the browser against annotation geometry already loaded, so it needs no network. Verified against a real 3,801-point, 47-mile course: stop chainages 13.206 / 24.099 / 35.400 / 47.253 mi, matching an independent calculation to three decimals
+- **GPX waypoint classification** — Route planners emit one waypoint per turn instruction, so a course file typically carries dozens of cues named "Left", "Right" and "Straight" among the handful of stops that matter — and an imported cue is worse than no data, because "next stop: Left, 0.3 mi" sounds like an answer. Import now reads the exporter's own `<type>` and `<cmt>` tags: rest stops become **Aid** annotations, the finish becomes **Finish**, and turn cues are dropped. Unrecognised vocabularies still import as general — a stop you can recategorise beats a stop that vanished. Applies to new imports; re-import an existing course to reclassify it
 - **Windows desktop app (Wails v3 shell)** — Cross-compiled GUI executable (`Nymeria-desktop-windows-amd64.exe`) that runs the same embedded server and UI in a native WebView2 window with system tray support
 
 ### Running Nymeria
