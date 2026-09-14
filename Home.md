@@ -359,6 +359,7 @@ Binaries for Windows (desktop and console), Linux x86-64/ARM64 and macOS Intel/A
 
 | Version | Title | Notes |
 |---|---|---|
+| [v0.12.2](https://github.com/longjos/Nymeria/releases/tag/v0.12.2) | Backlog Clearance | Roster-only becomes an app scope, map viewport culling, net lifecycle integrity and NCS authorisation |
 | [v0.12.1](https://github.com/longjos/Nymeria/releases/tag/v0.12.1) | Net Control Freeze Fix | Fixes a frozen UI when opening Net Control with checkpoints laid out; units now an app-level setting |
 | [v0.12.0](https://github.com/longjos/Nymeria/releases/tag/v0.12.0) | How Far to the Next Rest Stop | Course distance, GPX waypoint classification, roster-only map filter |
 | [v0.11.0](https://github.com/longjos/Nymeria/releases/tag/v0.11.0) | Real Mission Assignment and a Much Quieter Map | Mission assignment unified (**schema v23**), map render performance, call-sign labels |
