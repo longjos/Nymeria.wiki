@@ -359,6 +359,7 @@ Binaries for Windows (desktop and console), Linux x86-64/ARM64 and macOS Intel/A
 
 | Version | Title | Notes |
 |---|---|---|
+| [v0.13.1](https://github.com/longjos/Nymeria/releases/tag/v0.13.1) | Only What Is Actually Inside | "Affects (yours)" becomes a containment test, real provenance counts, visible statement polygons, alert detail rework |
 | [v0.13.0](https://github.com/longjos/Nymeria/releases/tag/v0.13.0) | Weather That Knows Where Your Net Is | Live NWS watches/warnings/advisories scoped to the net footprint (**schema v24**), map camera persistence, mobile layout fixes |
 | [v0.12.2](https://github.com/longjos/Nymeria/releases/tag/v0.12.2) | Backlog Clearance | Roster-only becomes an app scope, map viewport culling, net lifecycle integrity and NCS authorisation |
 | [v0.12.1](https://github.com/longjos/Nymeria/releases/tag/v0.12.1) | Net Control Freeze Fix | Fixes a frozen UI when opening Net Control with checkpoints laid out; units now an app-level setting |
